@@ -5,7 +5,7 @@ import { defaultLockForWidget, effectiveLockForItem, isPrintingStatus } from "..
 
 describe("isPrintingStatus", () => {
 	it("treats an active print session (incl. paused) as printing", () => {
-		for (const s of ["processing", "paused", "pausing", "resuming", "cancelling", "simulating"]) {
+		for (const s of ["processing", "paused", "pausing", "resuming", "cancelling", "simulating", "held"]) {
 			expect(isPrintingStatus(s)).toBe(true);
 		}
 	});

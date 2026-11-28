@@ -137,7 +137,7 @@ const patch = inject(WIDGET_PATCH_KEY, null);
 // FirmwareUpdateWidget already use for their own hardware-touching actions, deliberately broader
 // than just "printing".
 const BUSY_STATUSES = new Set([
-	"starting", "updating", "processing", "simulating", "pausing", "paused",
+	"starting", "updating", "processing", "simulating", "pausing", "paused", "held",
 	"resuming", "cancelling", "busy", "changingTool", "halted",
 ]);
 const machineBusy = computed(() => BUSY_STATUSES.has(String(machineStore.model.state?.status ?? "")));

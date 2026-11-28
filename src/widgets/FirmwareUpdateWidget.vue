@@ -227,7 +227,7 @@ const controller = useFirmwareInstallController();
 // Firmware must never be touched while the machine is doing anything else - conservative on
 // purpose (better to refuse a legitimate update than let one race a running job).
 const FIRMWARE_BUSY_STATUSES = new Set([
-	"starting", "updating", "processing", "simulating", "pausing", "paused",
+	"starting", "updating", "processing", "simulating", "pausing", "paused", "held",
 	"resuming", "cancelling", "busy", "changingTool", "halted",
 ]);
 

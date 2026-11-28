@@ -7,9 +7,11 @@
 import type { Widget } from "./../model/document";
 import { movesAxes } from "./motionAxes";
 
-/** Machine statuses that count as an active print session (mirrors DWC's isPrinting, incl. paused). */
+/** Machine statuses that count as an active print session (mirrors DWC's isPrinting, incl. paused). `held` is the RRF 3.7.1 feed hold:
+ *  RRF reports it INSTEAD of pausing/processing while motion is held, and it can also stop a macro or a jog with no job at all, so it is
+ *  locked like a pause (DWC counts it too). */
 export const PRINTING_STATUSES = new Set([
-	"pausing", "paused", "cancelling", "resuming", "processing", "simulating",
+	"pausing", "paused", "held", "cancelling", "resuming", "processing", "simulating",
 ]);
 
 export function isPrintingStatus(status?: string): boolean {

@@ -794,7 +794,7 @@ const jobProgressColor = computed(() => {
 	if (status === "cancelling") {
 		return "error";
 	}
-	return status === "paused" || status === "pausing" ? "warning" : "success";
+	return status === "paused" || status === "pausing" || status === "held" ? "warning" : "success";
 });
 
 function resolveItemTitle(item: MenuItem): string {

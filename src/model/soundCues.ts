@@ -72,6 +72,11 @@ export function detectCueEvents(prev: CueSnapshot, next: CueSnapshot): Array<Sou
 	if (now !== undefined && PAUSING.has(now) && was !== undefined && !PAUSING.has(was)) {
 		events.push("pauseRequested");
 	}
+	// A feed hold (RRF 3.7.1, `held`) stops a running job just as a pause does. Only from a running status: a hold on a jog or a macro has no job to
+	// announce, and held -> idle is not a stop (a released hold looks the same), so neither edge makes a sound.
+	if (now === "held" && was !== undefined && RUNNING.has(was)) {
+		events.push("pauseRequested");
+	}
 	if (next.filamentFaults > prev.filamentFaults) { events.push("filamentError"); }
 	if (next.heaterFaults > prev.heaterFaults) { events.push("heaterFault"); }
 	if (!prev.messageBox && next.messageBox) { events.push("messageBox"); }

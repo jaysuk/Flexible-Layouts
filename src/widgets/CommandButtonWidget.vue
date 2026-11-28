@@ -2,7 +2,7 @@
 	<!-- Shaped button: render as inline SVG for non-rect shapes so clicks outside the shape
 		 pass through to widgets beneath (for nestling / overlapping layouts). -->
 	<div v-if="isShapedMode" class="fill-height cmd-shaped-outer" :style="outerStyle"
-		 v-svg-button="{ label: widget.label || widget.code || $t('plugins.flexibleLayouts.widgets.codeButton'), disabled: uiStore.uiFrozen || disabled }"
+		 v-svg-button="{ label: widget.label || widget.code || $t('plugins.flexibleLayouts.widgets.codeButton'), disabled: frozen || disabled }"
 		 @click="onShapeClick">
 		<svg class="cmd-shape-svg" :viewBox="`0 0 ${SVG_W} ${SVG_H}`" :preserveAspectRatio="preserveAspect"
 			 :style="svgPointerStyle">
@@ -51,7 +51,7 @@
 		<HotkeyBadge v-if="widget.hotkeyBadge" :combo="widget.hotkey" />
 		<v-btn :color="overrideColor || widget.color || 'primary'" variant="flat" block
 			   class="fill-height text-none flex-cmd-btn"
-			   :disabled="uiStore.uiFrozen || disabled" :loading="busy" @click="onClick">
+			   :disabled="frozen || disabled" :loading="busy" @click="onClick">
 			<div class="d-flex align-center justify-center ga-1" :class="iconLayoutClass">
 				<v-icon v-if="widget.icon" :size="iconSize">{{ widget.icon }}</v-icon>
 				<span v-if="widget.label" class="text-truncate flex-cmd-label">{{ widget.label }}</span>
@@ -88,6 +88,7 @@ import { buttonShapeToParams, shapePath, shapePreservesAspect } from "../util/sh
 import { useHotkey } from "../composables/useHotkey";
 import { vSvgButton } from "../util/svgButton";
 import { hapticTap } from "../util/sound";
+import { isFrozenFor } from "../util/urgentCode";
 import type { HotkeyResult } from "../model/hotkeys";
 import HotkeyBadge from "./HotkeyBadge.vue";
 
@@ -99,6 +100,8 @@ const props = defineProps<{
 
 const machineStore = useMachineStore();
 const uiStore = useUiStore();
+// An urgent code (M24, M25.1, M112 ...) stays reachable while a feed hold has frozen DWC's own channel; see util/urgentCode.ts.
+const frozen = computed(() => isFrozenFor(props.widget.code, uiStore));
 
 // ---- Icon helpers (shared between shaped and rect paths) ---------------------
 
@@ -194,8 +197,8 @@ const outerStyle = computed(() => {
 
 /** SVG gets pointer-events:none on most of its area; the path itself has pointer-events:fill. */
 const svgPointerStyle = computed(() => ({
-	cursor: (uiStore.uiFrozen || props.disabled) ? "not-allowed" : "pointer",
-	opacity: (uiStore.uiFrozen || props.disabled) ? "0.5" : "1",
+	cursor: (frozen.value || props.disabled) ? "not-allowed" : "pointer",
+	opacity: (frozen.value || props.disabled) ? "0.5" : "1",
 }));
 
 // ---- Confirm dialog ---------------------------------------------------------
@@ -256,14 +259,14 @@ function confirmSend() {
 
 /** Click handler for shaped SVG mode — guard disabled + debounce. */
 function onShapeClick() {
-	if (uiStore.uiFrozen || props.disabled) { return; }
+	if (frozen.value || props.disabled) { return; }
 	onClick();
 }
 
 // The keyboard shortcut takes exactly the click path: a disabled/print-locked/access-locked button reports "locked"
 // (and is not run), and a confirm dialog or debounce still applies.
 function activateFromHotkey(): HotkeyResult {
-	if (uiStore.uiFrozen || props.disabled) { return "locked"; }
+	if (frozen.value || props.disabled) { return "locked"; }
 	onClick();
 	return "ok";
 }

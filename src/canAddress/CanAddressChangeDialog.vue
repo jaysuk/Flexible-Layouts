@@ -122,7 +122,7 @@ const step = ref<Step>("form");
 // that must never race a running job - same conservative "don't touch hardware right now" stance
 // FirmwareUpdateWidget.vue takes for firmware updates, deliberately broader than just "printing".
 const BUSY_STATUSES = new Set([
-	"starting", "updating", "processing", "simulating", "pausing", "paused",
+	"starting", "updating", "processing", "simulating", "pausing", "paused", "held",
 	"resuming", "cancelling", "busy", "changingTool", "halted",
 ]);
 const busy = computed(() => BUSY_STATUSES.has(String(resolveOmPath(machineStore.model, "state.status") ?? "")));

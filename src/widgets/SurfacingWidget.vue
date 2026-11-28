@@ -77,7 +77,7 @@ const patch = inject(WIDGET_PATCH_KEY, null);
 // either be refused by RRF or collide with what's running - the same conservative status set the
 // other hardware-touching widgets use.
 const BUSY_STATUSES = new Set([
-	"starting", "updating", "processing", "simulating", "pausing", "paused",
+	"starting", "updating", "processing", "simulating", "pausing", "paused", "held",
 	"resuming", "cancelling", "busy", "changingTool", "halted",
 ]);
 const machineBusy = computed(() => BUSY_STATUSES.has(String(machineStore.model.state?.status ?? "")));

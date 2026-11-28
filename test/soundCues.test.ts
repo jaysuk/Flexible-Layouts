@@ -37,6 +37,14 @@ describe("detectCueEvents - rising edges only", () => {
 		expect(detectCueEvents(snap({ status: "paused" }), snap({ status: "resuming" }))).toEqual([]);
 	});
 
+	it("a feed hold (held) on a running job is announced as a pause; a hold on a jog is silent, and so is releasing it", () => {
+		expect(detectCueEvents(snap({ status: "processing" }), snap({ status: "held" }))).toEqual(["pauseRequested"]);
+		expect(detectCueEvents(snap({ status: "idle" }), snap({ status: "held" }))).toEqual([]);
+		expect(detectCueEvents(snap({ status: "busy" }), snap({ status: "held" }))).toEqual([]);
+		expect(detectCueEvents(snap({ status: "held" }), snap({ status: "idle" }))).toEqual([]);
+		expect(detectCueEvents(snap({ status: "held" }), snap({ status: "processing" }))).toEqual([]);
+	});
+
 	it("a fault sounds when it appears, not while it stays", () => {
 		expect(detectCueEvents(snap(), snap({ filamentFaults: 1 }))).toEqual(["filamentError"]);
 		expect(detectCueEvents(snap({ filamentFaults: 1 }), snap({ filamentFaults: 1 }))).toEqual([]);
