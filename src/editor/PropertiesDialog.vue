@@ -334,7 +334,7 @@
 							<v-text-field persistent-placeholder v-model.number="draft.max" type="number" density="compact" variant="outlined"
 										  hide-details :label="$t('plugins.flexibleLayouts.properties.max')" />
 						</v-col>
-						<template v-if="draft.series.some((s) => s.axis === 'right')">
+						<template v-if="chartHasRightAxis">
 							<v-col cols="6">
 								<v-text-field persistent-placeholder v-model.number="draft.rightMin" type="number" density="compact" variant="outlined"
 											  hide-details :label="$t('plugins.flexibleLayouts.properties.rightMin')" />
@@ -933,11 +933,11 @@
 					</v-row>
 					<v-select persistent-placeholder v-model="draft.ops" :items="probeOpsItems" multiple chips density="compact" variant="outlined" hide-details class="mt-2" :label="$t('plugins.flexibleLayouts.probe.opsLabel')" />
 					<div class="text-caption text-medium-emphasis mt-2 mb-1">{{ $t('plugins.flexibleLayouts.probe.cmdHelp') }}</div>
-					<v-text-field persistent-placeholder v-model="draft.zCmd" class="mb-1" density="compact" variant="outlined" hide-details :label="$t('plugins.flexibleLayouts.probe.opZ')" :placeholder="PROBE_DEFAULTS.z" />
-					<v-text-field persistent-placeholder v-model="draft.xCmd" class="mb-1" density="compact" variant="outlined" hide-details :label="$t('plugins.flexibleLayouts.probe.opX')" :placeholder="PROBE_DEFAULTS.x" />
-					<v-text-field persistent-placeholder v-model="draft.yCmd" class="mb-1" density="compact" variant="outlined" hide-details :label="$t('plugins.flexibleLayouts.probe.opY')" :placeholder="PROBE_DEFAULTS.y" />
-					<v-text-field persistent-placeholder v-model="draft.cornerCmd" class="mb-1" density="compact" variant="outlined" hide-details :label="$t('plugins.flexibleLayouts.probe.opCorner')" :placeholder="PROBE_DEFAULTS.corner" />
-					<v-text-field persistent-placeholder v-model="draft.centreCmd" density="compact" variant="outlined" hide-details :label="$t('plugins.flexibleLayouts.probe.opCentre')" :placeholder="PROBE_DEFAULTS.centre" />
+					<v-text-field persistent-placeholder v-model="draft.zCmd" class="mb-1" density="compact" variant="outlined" hide-details :label="$t('plugins.flexibleLayouts.probe.opZ')" :placeholder="probeDefaults.z" />
+					<v-text-field persistent-placeholder v-model="draft.xCmd" class="mb-1" density="compact" variant="outlined" hide-details :label="$t('plugins.flexibleLayouts.probe.opX')" :placeholder="probeDefaults.x" />
+					<v-text-field persistent-placeholder v-model="draft.yCmd" class="mb-1" density="compact" variant="outlined" hide-details :label="$t('plugins.flexibleLayouts.probe.opY')" :placeholder="probeDefaults.y" />
+					<v-text-field persistent-placeholder v-model="draft.cornerCmd" class="mb-1" density="compact" variant="outlined" hide-details :label="$t('plugins.flexibleLayouts.probe.opCorner')" :placeholder="probeDefaults.corner" />
+					<v-text-field persistent-placeholder v-model="draft.centreCmd" density="compact" variant="outlined" hide-details :label="$t('plugins.flexibleLayouts.probe.opCentre')" :placeholder="probeDefaults.centre" />
 				</template>
 
 				<!-- Bed mesh -->
@@ -1530,7 +1530,7 @@ import { useMachineStore } from "@/stores/machine";
 
 import { DEFAULT_GRID, type ButtonShape, type ConditionOperator, type ConditionRule, type GridItemModel, type PanelColors, type Typography, type Widget } from "../model/document";
 import { hasInputModifier } from "../util/inputModifier";
-import { DEFAULT_BED_MESH_PROBE_COMMAND, DEFAULT_PROBE_COMMANDS as PROBE_DEFAULTS } from "../util/probe";
+import { DEFAULT_BED_MESH_PROBE_COMMAND, DEFAULT_PROBE_COMMANDS } from "../util/probe";
 import { DEFAULT_HEIGHTMAP_FILE } from "../model/bedMesh/store";
 import { XYZ_PROBE_MACRO_FOLDER } from "../util/xyzProbe";
 import { OM_VALUE_PRESETS, type OmPreset, resolveOmPath } from "../util/omPath";
@@ -1906,7 +1906,10 @@ const globalsModeOptions = computed(() => [
 
 // Toggle / stepper config options
 // Vibration is feature-detected: the "haptic tap" switch only exists where the device can vibrate.
-const hapticsAvailable = hapticsSupported();
+// A computed (not a bare const): vue-tsc 3.3.14 treats a plain `const x = call()` used in the template as a possible ref and appends `.value` to it.
+const hapticsAvailable = computed(() => hapticsSupported());
+// The chart's right-hand axis fields only show once a series is on it (typed here: `draft` is `any`, so a callback written in the template has an untyped parameter).
+const chartHasRightAxis = computed(() => Array.isArray(draft.value?.series) && draft.value.series.some((s: { axis?: string }) => s.axis === "right"));
 const toggleVariantOptions = computed(() => [
 	{ title: t("toggle.variantSwitch"), value: "switch" },
 	{ title: t("toggle.variantButton"), value: "button" },
@@ -1988,8 +1991,10 @@ const wcsAxesText = computed({
 });
 // Per-system nickname fields (index 0 = G54 … 8 = G59.3) for the WCS table widget - a computed
 // per index rather than one joined text field, since a nickname itself may contain commas/spaces.
+// The probe-op placeholders in the template (a computed for the same vue-tsc reason as `hapticsAvailable`).
+const probeDefaults = computed(() => DEFAULT_PROBE_COMMANDS);
 const WCS_CODES = ["G54", "G55", "G56", "G57", "G58", "G59", "G59.1", "G59.2", "G59.3"];
-const wcsNames = WCS_CODES.map((_, i) => computed({
+const wcsNames = computed(() => WCS_CODES.map((_, i) => computed({
 	get: () => draft.value?.names?.[i] ?? "",
 	set: (v: string) => {
 		if (!draft.value) { return; }
@@ -1998,7 +2003,7 @@ const wcsNames = WCS_CODES.map((_, i) => computed({
 		arr[i] = v;
 		draft.value.names = arr;
 	},
-}));
+})));
 const probeOpsItems = [
 	{ title: i18n.global.t("plugins.flexibleLayouts.probe.opZ"), value: "z" },
 	{ title: i18n.global.t("plugins.flexibleLayouts.probe.opX"), value: "x" },
