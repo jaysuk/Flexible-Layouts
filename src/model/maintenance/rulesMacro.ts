@@ -27,6 +27,7 @@
  * service" from nothing would fire an action on a machine that has simply been running for a while,
  * the moment the rule is created. The UI says so.
  */
+import { spaceIndent } from "../../util/macroText";
 import { counterExpression, customCounterGlobalName } from "./counters";
 import { checkCondition, type CustomCounter } from "./customCounters";
 import {
@@ -146,7 +147,7 @@ if ${a.expression} >= ${a.due} && global.${a.firedGlobal} != ${a.due}${idle}
 `);
 	}
 
-	return lines.join("\n");
+	return spaceIndent(lines.join("\n"));
 }
 
 export function generateCustomFlushMacro(input: RulesMacroInput): string {
@@ -165,5 +166,5 @@ export function generateCustomFlushMacro(input: RulesMacroInput): string {
 	echo >>"${state}" "  set global.${name} = " ^ global.${name}
 `);
 	}
-	return lines.join("\n");
+	return spaceIndent(lines.join("\n"));
 }

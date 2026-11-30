@@ -101,7 +101,7 @@ describe("macro bodies", () => {
 	// shared exists-check, the new ones would never get seeded. Each must have its own independent guard.
 	it("seeds each poll-comparison variable behind its OWN exists-guard, not one shared guard", () => {
 		for (const g of ["flMaintLastPollTime", "flMaintUnflushedSec", "flMaintLastExtruderPos", "flMaintEnabled", "flMaintPowerOnSec"]) {
-			expect(MAINTENANCE_DAEMON_MACRO, g).toMatch(new RegExp(`if !exists\\(global\\.${g}\\)\\r?\\n\\tglobal ${g} = `));
+			expect(MAINTENANCE_DAEMON_MACRO, g).toMatch(new RegExp(`if !exists\\(global\\.${g}\\)\\r?\\n  global ${g} = `));
 		}
 	});
 
@@ -120,7 +120,7 @@ describe("macro bodies", () => {
 	// --- Filament runout/jam/slippage count, edge-triggered off extruder 0's filament monitor status.
 	it("seeds the last-seen filament status only when a monitor is actually configured", () => {
 		expect(MAINTENANCE_DAEMON_MACRO).toMatch(
-			/if !exists\(global\.flMaintLastFilamentStatus\) && #sensors\.filamentMonitors > 0\r?\n\tglobal flMaintLastFilamentStatus = sensors\.filamentMonitors\[0\]\.status/,
+			/if !exists\(global\.flMaintLastFilamentStatus\) && #sensors\.filamentMonitors > 0\r?\n  global flMaintLastFilamentStatus = sensors\.filamentMonitors\[0\]\.status/,
 		);
 	});
 
@@ -184,7 +184,7 @@ describe("macro bodies", () => {
 		];
 		for (const [g, len, fill] of cases) {
 			const literal = `{${Array(len).fill(fill).join(",")}}`;
-			expect(MAINTENANCE_DAEMON_MACRO, g).toMatch(new RegExp(`if !exists\\(global\\.${g}\\)\\r?\\n\\tglobal ${g} = `));
+			expect(MAINTENANCE_DAEMON_MACRO, g).toMatch(new RegExp(`if !exists\\(global\\.${g}\\)\\r?\\n  global ${g} = `));
 			expect(MAINTENANCE_DAEMON_MACRO, g).toContain(`global ${g} = ${literal}`);
 		}
 	});
@@ -242,15 +242,16 @@ describe("macro bodies", () => {
 	// (flMaintTrackAxes/flMaintTrackFans/flMaintTrackHeaters) - v9 briefly gated all three behind one
 	// shared flMaintTrackDetail flag, which forced a user who only wanted (say) heater on-time to also
 	// pay for axis/fan polling to get it.
-	it("carries version 11", () => {
-		expect(MAINTENANCE_MACRO_SET_VERSION).toBe(11);
+	// v12 changed only the indentation (spaces, not tabs); see test/generatedTextNoTabs.test.ts.
+	it("carries version 12", () => {
+		expect(MAINTENANCE_MACRO_SET_VERSION).toBe(12);
 	});
 
 	// --- v11: the daemon hands off to a GENERATED macro (user counters, service-rule actions).
 	it("seeds flMaintDt and derives flMaintCustomOn from the generated file existing, each behind its own guard", () => {
-		expect(MAINTENANCE_DAEMON_MACRO).toMatch(/if !exists\(global\.flMaintDt\)\r?\n\tglobal flMaintDt = 0/);
+		expect(MAINTENANCE_DAEMON_MACRO).toMatch(/if !exists\(global\.flMaintDt\)\r?\n  global flMaintDt = 0/);
 		expect(MAINTENANCE_DAEMON_MACRO).toContain(
-			`if !exists(global.flMaintCustomOn)\n\tglobal flMaintCustomOn = fileexists("${MAINTENANCE_MACRO_FOLDER}/${MAINTENANCE_CUSTOM_FILE}")`,
+			`if !exists(global.flMaintCustomOn)\n  global flMaintCustomOn = fileexists("${MAINTENANCE_MACRO_FOLDER}/${MAINTENANCE_CUSTOM_FILE}")`,
 		);
 	});
 
@@ -270,7 +271,7 @@ describe("macro bodies", () => {
 	it("the flush macro persists the generated half last, behind an exists-then-flag guard", () => {
 		const call = MAINTENANCE_FLUSH_MACRO.indexOf(`M98 P"${MAINTENANCE_MACRO_FOLDER}/${MAINTENANCE_CUSTOM_FLUSH_FILE}"`);
 		expect(call).toBeGreaterThan(MAINTENANCE_FLUSH_MACRO.indexOf("flMaintHeaterFullSec"));
-		expect(MAINTENANCE_FLUSH_MACRO).toMatch(/if exists\(global\.flMaintCustomOn\)\r?\n\tif global\.flMaintCustomOn\r?\n\t\tM98 P"/);
+		expect(MAINTENANCE_FLUSH_MACRO).toMatch(/if exists\(global\.flMaintCustomOn\)\r?\n  if global\.flMaintCustomOn\r?\n    M98 P"/);
 	});
 
 	it("keeps the generated files out of the static deploy, which would otherwise blank them", () => {
@@ -279,7 +280,7 @@ describe("macro bodies", () => {
 
 	it("seeds each of the three tracking flags to false behind its own exists-guard", () => {
 		for (const g of ["flMaintTrackAxes", "flMaintTrackFans", "flMaintTrackHeaters"]) {
-			expect(MAINTENANCE_DAEMON_MACRO, g).toMatch(new RegExp(`if !exists\\(global\\.${g}\\)\\r?\\n\\tglobal ${g} = false`));
+			expect(MAINTENANCE_DAEMON_MACRO, g).toMatch(new RegExp(`if !exists\\(global\\.${g}\\)\\r?\\n  global ${g} = false`));
 		}
 	});
 
@@ -299,7 +300,7 @@ describe("macro bodies", () => {
 		expect(fanCheck).toBeLessThan(heaterGuard);
 		expect(heaterCheck).toBeGreaterThan(heaterGuard);
 		for (const check of [axisCheck, fanCheck, heaterCheck]) {
-			expect(MAINTENANCE_DAEMON_MACRO.slice(check - 1, check)).toBe("\t");
+			expect(MAINTENANCE_DAEMON_MACRO.slice(check - 2, check)).toBe("  ");
 		}
 	});
 

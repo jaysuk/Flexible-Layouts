@@ -101,16 +101,16 @@ describe("generateCustomMacro", () => {
 		const restore = full.indexOf("if !exists(global.flMaintCustomLoaded)");
 		expect(restore).toBeGreaterThan(-1);
 		expect(restore).toBeLessThan(full.indexOf("global flMaintC1Sec = 0"));
-		expect(full).toContain(`if fileexists("${MAINTENANCE_CUSTOM_STATE_PATH}")\n\t\tM98 P"${MAINTENANCE_CUSTOM_STATE_PATH}"`);
+		expect(full).toContain(`if fileexists("${MAINTENANCE_CUSTOM_STATE_PATH}")\n    M98 P"${MAINTENANCE_CUSTOM_STATE_PATH}"`);
 	});
 
 	it("seeds each counter behind its own guard, then adds the poll interval only while ALL its conditions hold", () => {
-		expect(full).toContain("if !exists(global.flMaintC1Sec)\n\tglobal flMaintC1Sec = 0");
-		expect(full).toContain('if (state.currentTool == 1) && (state.status == "processing")\n\tset global.flMaintC1Sec = global.flMaintC1Sec + global.flMaintDt');
+		expect(full).toContain("if !exists(global.flMaintC1Sec)\n  global flMaintC1Sec = 0");
+		expect(full).toContain('if (state.currentTool == 1) && (state.status == "processing")\n  set global.flMaintC1Sec = global.flMaintC1Sec + global.flMaintDt');
 	});
 
 	it("parenthesises every condition so an || inside one cannot change how the others combine", () => {
-		expect(full).toContain("if (heat.heaters[0].current > 60 || heat.heaters[0].active > 60)\n\tset global.flMaintC2Sec");
+		expect(full).toContain("if (heat.heaters[0].current > 60 || heat.heaters[0].active > 60)\n  set global.flMaintC2Sec");
 	});
 
 	it("emits a rule's action as the last line of its block, after the marker is set and flushed", () => {
@@ -119,9 +119,9 @@ describe("generateCustomMacro", () => {
 		const block = out.slice(out.indexOf("if global.flMaintSpindleSec"));
 		const lines = block.split("\n");
 		expect(lines[0]).toBe(`if global.flMaintSpindleSec >= ${due} && global.flMaintRk3x9aq1w2e3Fired != ${due} && state.status == "idle"`);
-		expect(lines[1]).toBe(`\tset global.flMaintRk3x9aq1w2e3Fired = ${due}`);
-		expect(lines[2]).toBe(`\tM98 P"${FLUSH}"`);
-		expect(lines[3]).toBe('\tM291 P"Grease the ways" R"Maintenance" S1');
+		expect(lines[1]).toBe(`  set global.flMaintRk3x9aq1w2e3Fired = ${due}`);
+		expect(lines[2]).toBe(`  M98 P"${FLUSH}"`);
+		expect(lines[3]).toBe('  M291 P"Grease the ways" R"Maintenance" S1');
 	});
 
 	it("holds the action until the machine is idle by default, and only drops that when asked", () => {
@@ -141,7 +141,7 @@ describe("generateCustomMacro", () => {
 	});
 
 	it("seeds the fired marker to -1, which no due value can equal", () => {
-		expect(generateCustomMacro(input())).toContain("if !exists(global.flMaintRk3x9aq1w2e3Fired)\n\tglobal flMaintRk3x9aq1w2e3Fired = -1");
+		expect(generateCustomMacro(input())).toContain("if !exists(global.flMaintRk3x9aq1w2e3Fired)\n  global flMaintRk3x9aq1w2e3Fired = -1");
 	});
 
 	it("never lets user text start a new line: a label or title with a newline stays inside its comment", () => {
@@ -170,7 +170,7 @@ describe("generateCustomMacro", () => {
 	it("structure: every top-level `if` is followed by an indented body", () => {
 		const lines = generateCustomMacro(input({ customCounters: counters })).split("\n");
 		lines.forEach((line, i) => {
-			if (/^if /.test(line)) { expect(lines[i + 1], line).toMatch(/^\t\S/); }
+			if (/^if /.test(line)) { expect(lines[i + 1], line).toMatch(/^  \S/); }
 		});
 	});
 
@@ -204,14 +204,14 @@ describe("generateCustomFlushMacro", () => {
 	it("truncates the state file first, then appends one guarded block per counter and per fired marker", () => {
 		expect(text).toContain(`echo >"${MAINTENANCE_CUSTOM_STATE_PATH}" "; Auto-generated`);
 		for (const name of ["flMaintC1Sec", "flMaintRk3x9aq1w2e3Fired"]) {
-			expect(text).toContain(`if exists(global.${name})\n\techo >>"${MAINTENANCE_CUSTOM_STATE_PATH}" "if !exists(global.${name})"`);
+			expect(text).toContain(`if exists(global.${name})\n  echo >>"${MAINTENANCE_CUSTOM_STATE_PATH}" "if !exists(global.${name})"`);
 			expect(text).toContain(`"  global ${name} = " ^ global.${name}`);
 			expect(text).toContain(`"  set global.${name} = " ^ global.${name}`);
 		}
 	});
 
 	it("guards every write with `exists`: the flush can run before a counter added a moment ago has been seeded", () => {
-		const writes = text.split("\n").filter((l) => l.startsWith("\techo >>"));
+		const writes = text.split("\n").filter((l) => l.startsWith("  echo >>"));
 		expect(writes.length).toBeGreaterThan(0);
 		// each name's first write is preceded by its own exists() guard line
 		expect(text.match(/^if exists\(global\.\w+\)$/gm)).toHaveLength(2);

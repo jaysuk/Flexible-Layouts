@@ -84,7 +84,7 @@ describe("the generated script text", () => {
 		expect(text).toContain('"protocol": "http:"');
 		expect(text).toContain('"flavour": "standalone"');
 		expect(text).toContain('"keep": 7');
-		expect(text).toContain('"folders": [\n\t\t"0:/sys",\n\t\t"0:/macros"\n\t]');
+		expect(text).toContain('"folders": [\n    "0:/sys",\n    "0:/macros"\n  ]');
 		expect(text).toContain('"outDir": "/var/backups/duet"');
 		expect(text).toContain('"passwordEnv": "MY_DUET_PW"');
 	});
@@ -110,7 +110,7 @@ describe("the generated script text", () => {
 
 	it("marks 0:/sys as required only when it is being backed up", () => {
 		expect(generateUnattendedScript({ ...opts, folders: ["0:/macros"] })).toContain('"required": []');
-		expect(generateUnattendedScript(opts)).toContain('"required": [\n\t\t"0:/sys"\n\t]');
+		expect(generateUnattendedScript(opts)).toContain('"required": [\n    "0:/sys"\n  ]');
 	});
 
 	let dir: string;
