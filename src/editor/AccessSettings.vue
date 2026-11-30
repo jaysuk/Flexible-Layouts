@@ -44,6 +44,13 @@
 					  :label="$t('plugins.flexibleLayouts.access.hideEmergencyStop')"
 					  @update:model-value="onToggleHideEstop" />
 			<div class="text-caption text-medium-emphasis">{{ $t("plugins.flexibleLayouts.access.hideEmergencyStopHelp") }}</div>
+
+			<template v-if="operatorEnabled">
+				<v-switch :model-value="operatorCodeEntry" color="primary" density="compact" hide-details class="mt-2"
+						  :label="$t('plugins.flexibleLayouts.access.operatorCodeEntry')"
+						  @update:model-value="onToggleCodeEntry" />
+				<div class="text-caption text-medium-emphasis">{{ $t("plugins.flexibleLayouts.access.operatorCodeEntryHelp") }}</div>
+			</template>
 		</template>
 
 		<p class="text-caption text-medium-emphasis mt-3 mb-0">{{ $t("plugins.flexibleLayouts.access.recoveryHint") }}</p>
@@ -110,6 +117,7 @@ const operatorEnabled = computed(() => config.value.operatorEnabled);
 const bothEnabled = computed(() => observerEnabled.value && operatorEnabled.value);
 const anyEnabled = computed(() => observerEnabled.value || operatorEnabled.value);
 const hideEmergencyStop = computed(() => config.value.hideEmergencyStop ?? false);
+const operatorCodeEntry = computed(() => config.value.operatorCodeEntry ?? false);
 const operatorPasswordMissing = computed(() => bothEnabled.value && !config.value.operatorHash);
 const isElevated = computed(() => currentLevel() !== defaultLevel());
 
@@ -215,6 +223,9 @@ function saveOperatorSet(): void {
 
 function onToggleHideEstop(val: boolean | null): void {
 	setAccess({ ...getAccess(), hideEmergencyStop: val === true });
+}
+function onToggleCodeEntry(val: boolean | null): void {
+	setAccess({ ...getAccess(), operatorCodeEntry: val === true });
 }
 function relock(): void {
 	relockAccess();

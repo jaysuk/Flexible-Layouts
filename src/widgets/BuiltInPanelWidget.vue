@@ -32,7 +32,8 @@
 				<JobViewPanel class="flex-grow-1" />
 			</div>
 			<WebcamPanel v-else-if="component === 'WebcamPanel'" />
-			<MacroList v-else-if="component === 'MacroList'" />
+			<!-- MacroList and JobFileList also rename, delete and upload; without `manageFiles` the run-only FL widgets stand in. -->
+			<AccessMacroList v-else-if="component === 'MacroList'" />
 			<!-- Chart canvas is absolutely positioned inside a flex-grow content area, so the card must
 				 be given real height or it collapses to just its title. -->
 			<div v-else-if="component === 'TemperatureChart'" class="d-flex flex-column fill-height">
@@ -47,6 +48,7 @@
 				<EventList class="flex-grow-1 flex-console-list" />
 			</div>
 			<!-- File browsers need props/handlers the page would normally supply. -->
+			<FilesWidget v-else-if="component === 'JobFileList' && jobsRunOnly" :widget="runOnlyJobs" />
 			<JobFileList v-else-if="component === 'JobFileList'" :options="jobOptions" :root-directory="gcodesDir"
 						 :root-label="$t('list.jobs.root')" no-items-text="list.jobs.noJobs" no-new-file
 						 @file-click="startJob" />
@@ -66,7 +68,12 @@ import i18n from "@/i18n";
 import { useMachineStore } from "@/stores/machine";
 import { LogLevel, useUiStore } from "@/stores/ui";
 
+import { panelNeedsRunOnlySwap } from "../model/access";
+import { createDefaultWidget } from "../model/document";
+import type { Widget } from "../model/document";
+import AccessMacroList from "./AccessMacroList.vue";
 import ExplorerPanel from "./ExplorerPanel.vue";
+import FilesWidget from "./FilesWidget.vue";
 
 interface FileItem { name: string; isDirectory?: boolean }
 
@@ -80,6 +87,9 @@ const layerChartSettings = { hideFirstLayer: false, showAllLayers: false, lastLa
 
 const gcodesDir = computed(() =>
 	(machineStore.model as { directories?: { gCodes?: string } }).directories?.gCodes || "0:/gcodes");
+// Without `manageFiles` the job browser (which also deletes, renames and uploads) is replaced by FL's run-only file buttons.
+const jobsRunOnly = computed(() => panelNeedsRunOnlySwap("JobFileList"));
+const runOnlyJobs = computed(() => ({ ...(createDefaultWidget("files") as Extract<Widget, { type: "files" }>), folder: gcodesDir.value }));
 // Loosely typed: JobFileList accepts a FileBrowserOptions; we only need the initial directory.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const jobOptions = computed((): any => ({ initialDirectory: gcodesDir.value, initialFiles: [] }));

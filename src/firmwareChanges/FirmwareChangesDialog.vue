@@ -183,6 +183,7 @@ import { useMachineStore } from "@/stores/machine";
 import i18n from "@/i18n";
 
 import { explorerUrl } from "../model/explorerRoute";
+import { can, requestAdmin } from "../model/access";
 import { requestReveal } from "../model/explorerSession";
 import { filesOfReport, firmwareChangeLoad, firmwareChangeReport, firmwareScanBusy, runFirmwareScan } from "../model/firmware/changeCheck";
 import { applyFix, planFor, summaryOf, type ApplyOutcome, type UndoOutcome } from "../model/firmware/changePlan";
@@ -294,6 +295,8 @@ const baseName = (path: string): string => path.slice(path.lastIndexOf("/") + 1)
 async function applyEdits(edits: FixOption["edits"]): Promise<void> {
 	const r = report.value;
 	if (r === null || applying.value) return;
+	// Rewrites config files on the machine.
+	if (!can("editConfig") && !(await requestAdmin())) return;
 	applying.value = true;
 	let outcome: ApplyOutcome;
 	try {
@@ -320,6 +323,7 @@ async function applySafe(): Promise<void> { await applyEdits(safeProblems.value.
 async function undo(): Promise<void> {
 	const undoFn = message.value?.undo;
 	if (undoFn === undefined || applying.value) return;
+	if (!can("editConfig") && !(await requestAdmin())) return;
 	applying.value = true;
 	let result: UndoOutcome;
 	try { result = await undoFn(); } finally { applying.value = false; }

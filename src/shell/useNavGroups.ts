@@ -9,13 +9,10 @@ import { computed } from "vue";
 import { type MenuItem, useMenuStore } from "@/stores/menu";
 import { useMachineStore } from "@/stores/machine";
 
-import { can } from "../model/access";
+import { routeAllowed } from "../model/access";
 import { applyNavOrder, isHidden } from "../model/pageManager";
 import { useLayoutStore } from "../model/store";
 import { evaluateRule } from "../util/conditions";
-
-/** Route of DWC's plugin-management page, where the plugin could be stopped/uninstalled. */
-export const PLUGINS_PATH = "/Plugins";
 
 export function useNavGroups() {
 	const machineStore = useMachineStore();
@@ -28,10 +25,9 @@ export function useNavGroups() {
 	}
 
 	function orderedItems(categoryKey: string): Array<MenuItem> {
-		// While restricted, hide the Plugins page from the nav too (it's where the plugin could be stopped).
-		const hidePlugins = !can("leaveLayout");
+		// While restricted, leave out the pages the router would refuse to open anyway (file browsers, Settings, the plugin manager).
 		const items = menuStore.itemsByCategory(categoryKey)
-			.filter((i) => !isHidden(i.path) && pageVisible(i.path) && !(hidePlugins && i.path === PLUGINS_PATH));
+			.filter((i) => !isHidden(i.path) && pageVisible(i.path) && routeAllowed(i.path));
 		const byPath = new Map(items.map((i) => [i.path, i]));
 		return applyNavOrder(items.map((i) => i.path)).map((p) => byPath.get(p)).filter(Boolean) as Array<MenuItem>;
 	}

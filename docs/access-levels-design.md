@@ -208,3 +208,24 @@ Given §1's framing — this is a soft, devtools-clearable deterrent, not real s
 1. **Phase 1 — Observer mode + access model spine, including all verified gaps.** `access.ts` with levels/capabilities/migration, `AccessSettings.vue` (with the tier checkboxes, dual passwords, and the recovery note from §8), the combined `printLocked || accessLocked` overlay in FlexGridItem, the **same overlay extended to free-mode group children** (§4.2 — also fixes a pre-existing print-lock hole) and to **the page-fallback mount in FlexPage.vue** (§4.3a — the single most severe gap: this is what an un-customized page renders, i.e. the default state) and to **HeaderWidgets** (§4.3), the **profile-switcher menu gate and the CodeInput/UploadButton gates** (§4.8, §4.8a), e-stop hide, shell level chip/login. This is the load-bearing phase — skipping any of these gap-fixes would make Observer mode leak on day one, undermining the headline feature (#482). Delivers #482 fully.
 2. **Phase 2 — Operator gating:** the `manageFiles` built-in-panel-name gate on `FileList`/`JobFileList`, escape-guard wording, Operator-can-run/can't-edit macros. Delivers #483's (honestly-scoped) UX.
 3. **Phase 3 — Firmware role adoption:** wire the OM access field + intersection when RRF #1143 ships.
+
+---
+
+## 10. Audit of what each level can reach (2026-11)
+
+A report from a user: an Operator could still reach the file explorer and edit `config.g`. The cause was that the locks sat on FL's own widgets and on one stock panel, while the **pages** (`/Explorer`, `/Files`, `/Jobs`, `/Settings`) and the **free-form code entry** points were open. Everything is now one table in `model/access.ts`, and `test/accessAudit.test.ts` fails when a registered widget or stock panel is not classified in it.
+
+| What | Needs | Where |
+|---|---|---|
+| A new capability `rawCode` (typing G-code) | Admin, or the Operator when the Admin ticks **Let Operator type G-code** (`AccessConfig.operatorCodeEntry`, default off) | `consoleInput`, `codeInput`, the stock `EventList` (full console) panel, and the stock Console page's fallback. A typed command can write, delete and reconfigure anything (`M500`, `M30`, `M28`/`M29`, `M999`), so it is as powerful as the file manager it would otherwise be locked out of. |
+| Routes `/Explorer`, `/Files`, `/Jobs` | `manageFiles` | `ROUTE_REQUIRES`, enforced by a router guard in `FlexShell.vue` (typed URLs, redirects such as `/Files/System` -> `/Explorer/sys`, the phone hub) and hidden from the nav (`useNavGroups.ts`). A blocked navigation opens the Admin prompt and continues if the password is right. |
+| Routes `/Settings`, `/Plugins` | `leaveLayout` | Same table. The plugin manager is `/Settings/Plugins` on DWC 3.7 (the old guard only matched `/Plugins`, so it never fired there). |
+| Stock `FileList` panel, `uploadButton` | `manageFiles` | `PANEL_REQUIRES`, `WIDGET_REQUIRES` |
+| Stock `MacroList` and `JobFileList` panels, and the stock Macros page | run-only swap, not locked | They also rename, delete and upload, but an Operator must be able to run a macro or start a job, so `manageFiles`-less levels get FL's run-only `macros`/`files` widgets instead (`AccessMacroList.vue`, `BuiltInPanelWidget.vue`). The stock Dashboard fallback embeds the stock macro list, so it renders its editable seed instead (`FlexPage.vue`). |
+| `firmwareUpdate` widget, applying firmware-change fixes (rewrites config files), installing a plugin update | `editConfig` / `leaveLayout` | widget table; `FirmwareChangesDialog.vue`; `FlexShell.vue` `applyRow` |
+| `profileSwitch` widget, restoring a layout backup | `editLayout` | They replace what every viewer of this machine sees. |
+| `input` widget | `interact`; without `rawCode` the typed value is neutralised | A number must be a number, and text cannot close its quote or start a new line (`util/typedValue.ts`), otherwise the box is a console. |
+
+Deliberately not gated: `emergencyStop`, `fullscreen`, `accessChip`, `editModeToggle` (see §4), maintenance logging (operating; its set-up already asks for `editConfig`), hotkeys (run the widget's own click path).
+
+Still soft: a determined user with devtools, or another browser, is not stopped (§1). The DWC pages FL does not render itself (the stock `/Jobs` browser) are closed by the route guard only while FL's shell is the active layout.

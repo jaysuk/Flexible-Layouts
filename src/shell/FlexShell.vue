@@ -316,7 +316,7 @@ import { applyStartupRoute } from "../model/startup";
 import { startChartSampler, stopChartSampler } from "../model/chartSampler";
 import { applyBackup, checkForRestore, dismissRestore, type FlBackup, isAutoBackupEnabled, writeBackup, writeHistorySnapshot } from "../model/sdBackup";
 import { isPrintingStatus } from "../util/printLock";
-import { can, currentLevel, getAccess } from "../model/access";
+import { can, currentLevel, getAccess, requestAdmin, routeAllowed } from "../model/access";
 import { getActiveProfileId, listProfiles, useLayoutStore } from "../model/store";
 import { switchProfile } from "../model/profiles";
 import { builtinPages, statusBarSeed } from "../model/builtinPages";
@@ -324,7 +324,7 @@ import { explorerReplaced } from "../page/explorerReplacement";
 import { PLUGIN_MANIFEST_ID } from "../model/constants";
 import { CUSTOM_PAGE_PREFIX } from "../model/pageManager";
 import { stockMobileNav } from "../model/mobileNav";
-import { PLUGINS_PATH, useNavGroups } from "./useNavGroups";
+import { useNavGroups } from "./useNavGroups";
 import { useHubTransition } from "./hubTransition";
 import { useShowMobileHub } from "./useMobileHub";
 import FlexPage from "../page/FlexPage.vue";
@@ -458,11 +458,15 @@ onMounted(() => {
 		cacheStore.setPluginData("flexibleLayouts", "seenWelcome", true);
 	}
 
-	removePluginsGuard = router.beforeEach((to) => {
-		if (!can("leaveLayout") && to.path === PLUGINS_PATH) {
-			return { path: "/" };
+	// A page the current level may not open (the file browsers, Settings, the plugin manager - model/access.ts's ROUTE_REQUIRES) is not
+	// opened: the navigation is cancelled and the Admin prompt offered, and the page opens if the password is right. A navigation with no
+	// page behind it yet (the first load straight onto a blocked URL, a reload on /Explorer) lands on the start page instead of nothing.
+	removePluginsGuard = router.beforeEach((to, from) => {
+		if (routeAllowed(to.path)) {
+			return true;
 		}
-		return true;
+		void requestAdmin().then((ok) => { if (ok) { void router.push(to.fullPath).catch(() => { /* already there */ }); } });
+		return from.matched.length > 0 ? false : { path: "/" };
 	});
 	Events.on("dwcPluginUnloaded", onPluginUnloaded);
 
@@ -586,6 +590,8 @@ function skipRow(u: AnnouncedUpdate): void {
 	refreshUpdates();
 }
 async function applyRow(u: AnnouncedUpdate): Promise<void> {
+	// Installing a plugin is plugin management (the Plugins page is closed to a restricted level for the same reason).
+	if (!can("leaveLayout") && !(await requestAdmin())) { return; }
 	if (u.pluginId === PLUGIN_MANIFEST_ID) {
 		// FL's own apply path keeps FL's reload prompt + diagnostics wiring.
 		applyingId.value = u.pluginId;
@@ -645,7 +651,9 @@ const restoreBackup = ref<FlBackup | null>(null);
 const restoreSavedAt = computed(() =>
 	restoreBackup.value?.savedAt ? new Date(restoreBackup.value.savedAt).toLocaleString() : "");
 const restoreProfileCount = computed(() => Object.keys(restoreBackup.value?.profiles ?? {}).length);
-function confirmRestore(): void {
+async function confirmRestore(): Promise<void> {
+	// Replaces every profile of this machine's layout, so it is an editLayout action like switching a profile.
+	if (!can("editLayout") && !(await requestAdmin())) { return; }
 	if (restoreBackup.value) {
 		applyBackup(restoreBackup.value);
 		router.push("/").catch(() => { /* already there */ });

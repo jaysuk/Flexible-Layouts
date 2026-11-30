@@ -22,12 +22,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 
+import i18n from "@/i18n";
 import { useMachineStore } from "@/stores/machine";
 import { LogLevel, useUiStore } from "@/stores/ui";
 
+import { can } from "../model/access";
 import type { Widget } from "../model/document";
 import { applyInputModifier, invertLinear } from "../util/inputModifier";
 import { resolveOmPath } from "../util/omPath";
+import { neutraliseTypedValue } from "../util/typedValue";
 
 const props = defineProps<{ widget: Extract<Widget, { type: "input" }>; overrideColor?: string; disabled?: boolean }>();
 
@@ -72,7 +75,19 @@ watch(
 
 async function send() {
 	// Transform the entered value before it leaves the widget (units, scaling, value map, …).
-	const sent = applyInputModifier(val.value, props.widget.modifier);
+	let sent = applyInputModifier(val.value, props.widget.modifier);
+	// What is typed here goes into a command. Without `rawCode` it must stay a VALUE: a number is a number, and text cannot close the
+	// quote it sits in or start a new line - otherwise this box is a free-form console for a level that is not allowed one.
+	if (!can("rawCode")) {
+		if (props.widget.inputKind === "number") {
+			if (!Number.isFinite(Number(sent)) || String(sent).trim() === "") {
+				uiStore.makeNotification(LogLevel.error, "Command failed", i18n.global.t("plugins.flexibleLayouts.access.notANumber"));
+				return;
+			}
+		} else {
+			sent = neutraliseTypedValue(sent);
+		}
+	}
 	let code = "";
 	if (props.widget.mode === "global" && props.widget.globalName) {
 		const rhs = props.widget.inputKind === "number" ? sent : `"${sent}"`;

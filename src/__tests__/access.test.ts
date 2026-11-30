@@ -82,11 +82,11 @@ describe("accessLockedFor", () => {
 		expect(accessLockedFor({ type: "jog" })).toBe(true);
 		expect(accessLockedFor({ type: "builtinPanel", component: "StatusPanel" })).toBe(true);
 	});
-	it("Operator (has interact) is still locked out of FileList/JobFileList specifically", () => {
+	it("Operator (has interact) is still locked out of the file explorer panel; the job and macro lists become run-only instead of locked (test/accessAudit.test.ts)", () => {
 		setAccess(cfg({ operatorEnabled: true, adminHash: "h" }));
 		expect(accessLockedFor({ type: "jog" })).toBe(false);
 		expect(accessLockedFor({ type: "builtinPanel", component: "FileList" })).toBe(true);
-		expect(accessLockedFor({ type: "builtinPanel", component: "JobFileList" })).toBe(true);
+		expect(accessLockedFor({ type: "builtinPanel", component: "JobFileList" })).toBe(false);
 		expect(accessLockedFor({ type: "builtinPanel", component: "StatusPanel" })).toBe(false);
 	});
 	it("Admin is never locked", () => {

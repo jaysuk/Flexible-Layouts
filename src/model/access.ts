@@ -26,7 +26,7 @@ const LEGACY_LOCK_KEY = "lock";
 const SALT = "flexlayouts::v1::";
 
 export type AccessLevel = "observer" | "operator" | "admin";
-export type Capability = "interact" | "runJobs" | "manageFiles" | "editConfig" | "editLayout" | "leaveLayout";
+export type Capability = "interact" | "runJobs" | "rawCode" | "manageFiles" | "editConfig" | "editLayout" | "leaveLayout";
 
 export interface AccessConfig {
 	/** Observer exists as a reachable, load-time baseline tier. */
@@ -39,6 +39,12 @@ export interface AccessConfig {
 	operatorHash: string;
 	/** Hide the emergency-stop button while at the Observer level (default off - safety). */
 	hideEmergencyStop?: boolean;
+	/**
+	 * Let the Operator type free-form G-code (the console, the code box). Off by default: a typed command can do everything the file
+	 * locks exist to prevent - `M500`, `M30` to delete a file, `M28`/`M29` to write one, `M999`, `M997` - so it is a configuration-level
+	 * capability, granted to the Operator only on purpose.
+	 */
+	operatorCodeEntry?: boolean;
 }
 
 function defaultConfig(): AccessConfig {
@@ -108,8 +114,9 @@ export function defaultLevel(): AccessLevel {
 
 const LEVEL_CAPS: Record<AccessLevel, ReadonlySet<Capability>> = {
 	observer: new Set([]),
+	// `rawCode` is added for the Operator by `can()` when the Admin allowed it (AccessConfig.operatorCodeEntry).
 	operator: new Set(["interact", "runJobs"]),
-	admin: new Set(["interact", "runJobs", "manageFiles", "editConfig", "editLayout", "leaveLayout"]),
+	admin: new Set(["interact", "runJobs", "rawCode", "manageFiles", "editConfig", "editLayout", "leaveLayout"]),
 };
 
 /** Session elevation above the baseline - reset on reload (intentional). null = at the baseline. */
@@ -120,22 +127,60 @@ export function currentLevel(): AccessLevel {
 	return sessionLevel.value ?? defaultLevel();
 }
 export function can(cap: Capability): boolean {
-	return LEVEL_CAPS[currentLevel()].has(cap);
+	const level = currentLevel();
+	if (cap === "rawCode" && level === "operator") {
+		return getAccess().operatorCodeEntry === true;
+	}
+	return LEVEL_CAPS[level].has(cap);
 }
 
 /**
- * Built-in panels that provide real file management (upload/delete/rename) - the only FL surfaces
- * where `manageFiles` has an actual target, since every FL-native widget is single all-or-nothing
- * `disabled` with no partial browse-vs-edit mode. Gated by component name, mirroring
- * util/printLock.ts's MOVE_PANELS pattern.
+ * What a placed widget needs ON TOP OF `interact` (which every widget needs). One table, so a new widget type that touches files, the
+ * machine's configuration or the layout is a single line here, and test/accessAudit.test.ts names every registered widget type that has
+ * not been classified.
+ *
+ *  - `rawCode`: free-form G-code entry. A typed command can write, delete and reconfigure anything (M500, M30, M28/M29, M999, M997).
+ *  - `manageFiles`: upload / delete / rename / edit files.
+ *  - `editConfig`: change the machine's configuration or firmware.
+ *  - `editLayout`: change what every viewer of this machine sees (the shared active profile).
  */
-const MANAGE_ONLY_PANELS = new Set(["FileList", "JobFileList"]);
+const WIDGET_REQUIRES: Readonly<Record<string, Capability>> = {
+	consoleInput: "rawCode",
+	codeInput: "rawCode",
+	uploadButton: "manageFiles",
+	firmwareUpdate: "editConfig",
+	profileSwitch: "editLayout",
+};
 
 /**
- * Whether a placed widget should be access-locked right now: blocked outright when `interact` isn't
- * granted, or additionally blocked when it's one of the file-management built-in panels above and
- * `manageFiles` isn't granted (so Operator, who has `interact` but not `manageFiles`, still can't
- * reach a live file browser through FL).
+ * The same, for the stock DWC panels a `builtinPanel` widget can show (by component name).
+ *  - `FileList` is the whole file explorer (browse, upload, delete, rename, edit config.g).
+ *  - `EventList` is the full console: the command input sits on top of the log.
+ * `MacroList` and `JobFileList` are NOT here: they also let the user delete/rename/upload, but an Operator has to be able to run a macro or
+ * pick a job, so they are SWAPPED for a run-only view instead of locked (`panelNeedsRunOnlySwap`).
+ */
+const PANEL_REQUIRES: Readonly<Record<string, Capability>> = {
+	FileList: "manageFiles",
+	EventList: "rawCode",
+};
+
+/** The stock panels that show a run-only FL widget instead while `manageFiles` is missing (widgets/AccessMacroList.vue, BuiltInPanelWidget). */
+const RUN_ONLY_PANELS: ReadonlySet<string> = new Set(["MacroList", "JobFileList"]);
+export function panelNeedsRunOnlySwap(component: string | undefined): boolean {
+	return component !== undefined && RUN_ONLY_PANELS.has(component) && !can("manageFiles");
+}
+
+/** What a widget needs beyond `interact`, or null. */
+export function widgetRequirement(widget: { type: string; component?: string }): Capability | null {
+	if (widget.type === "builtinPanel") {
+		return (widget.component !== undefined ? PANEL_REQUIRES[widget.component] : undefined) ?? null;
+	}
+	return WIDGET_REQUIRES[widget.type] ?? null;
+}
+
+/**
+ * Whether a placed widget should be access-locked right now: blocked outright when `interact` isn't granted, and additionally when it
+ * needs more (`widgetRequirement`) than the current level has.
  */
 export function accessLockedFor(widget: { type: string; component?: string }): boolean {
 	// These are the elevation mechanism itself (editModeToggle triggers the Admin prompt via
@@ -159,11 +204,44 @@ export function accessLockedFor(widget: { type: string; component?: string }): b
 	if (!can("interact")) {
 		return true;
 	}
-	if (widget.type === "builtinPanel" && widget.component && MANAGE_ONLY_PANELS.has(widget.component) && !can("manageFiles")) {
-		return true;
-	}
-	return false;
+	const needs = widgetRequirement(widget);
+	return needs !== null && !can(needs);
 }
+
+/**
+ * Routes a restricted user cannot open, and what opening them needs. Matched against the route PATH, so the stock pages are covered
+ * wherever they are reached from (nav, the phone hub, a typed URL, a redirect such as `/Files/System` -> `/Explorer/sys`).
+ *  - the file browsers (`/Explorer`, `/Files`, `/Jobs`): upload, delete, rename, edit config.g;
+ *  - `/Settings` (DWC's own settings and every plugin's tab) and the plugin manager, which on DWC 3.7 is `/Settings/Plugins`
+ *    (`/Plugins` before): where the plugin itself could be stopped or uninstalled.
+ */
+const ROUTE_REQUIRES: ReadonlyArray<readonly [RegExp, Capability]> = [
+	[/^\/(Explorer|Files|Jobs)(\/|$)/i, "manageFiles"],
+	[/^\/(Settings|Plugins)(\/|$)/i, "leaveLayout"],
+];
+
+/** What opening `path` needs, or null when any level may. */
+export function routeRequirement(path: string): Capability | null {
+	for (const [re, cap] of ROUTE_REQUIRES) {
+		if (re.test(path)) { return cap; }
+	}
+	return null;
+}
+
+/** Whether the current level may open `path`. */
+export function routeAllowed(path: string): boolean {
+	const needs = routeRequirement(path);
+	return needs === null || can(needs);
+}
+
+/**
+ * What the STOCK page content that FL renders as a page's fallback needs on top of `interact`. The fallback is one opaque component, so
+ * it is locked as a whole: the console page is the output with a command box on top, which an Operator without `rawCode` can read but not use.
+ */
+export function fallbackRequirement(pagePath: string): Capability | null {
+	return /^\/Console$/i.test(pagePath) ? "rawCode" : null;
+}
+
 /** Drop the session elevation (e.g. a "lock now" button); returns to the baseline level. */
 export function relock(): void {
 	sessionLevel.value = null;

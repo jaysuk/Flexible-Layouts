@@ -158,7 +158,10 @@
 				 be gated all-or-nothing - exactly like a single print-locked/access-locked panel. This is
 				 what renders on every un-customized page (the default state until an admin edits it), so
 				 it needs the same interaction-block treatment as a real widget, not just `disabled`. -->
-			<div v-if="!editMode && fallback" class="flex-fallback-wrap">
+			<FlexGrid v-if="!editMode && restrictedSeed" :layout="restrictedSeedLayout"
+					  :cols="grid.cols" :row-height="grid.rowHeight" :gap="grid.gap ?? 8" :edit-mode="false" :page-lock="pageLockWhilePrinting" />
+
+			<div v-else-if="!editMode && fallback" class="flex-fallback-wrap">
 				<component :is="fallback" />
 				<div v-if="fallbackLocked" class="flex-interaction-lock"
 					 :title="accessLocked ? $t('plugins.flexibleLayouts.access.interactionLocked') : $t('plugins.flexibleLayouts.printLock.locked')">
@@ -339,7 +342,7 @@ import {
 	setClipboardMemory, shouldIgnoreClipboardEvent, useClipboardMemory, writeSystemClipboard, type ClipboardPayload,
 } from "../model/widgetClipboard";
 import { attemptToggleEdit, editMode } from "../model/editorState";
-import { can } from "../model/access";
+import { can, fallbackRequirement } from "../model/access";
 import { isPrintingStatus } from "../util/printLock";
 import { scrollPageToBottom } from "../util/pageScroll";
 import { describeWidget } from "../widgets/registry";
@@ -438,7 +441,18 @@ onMounted(() => {
 // per-page toggle above (which is for pages the admin has actually customized). Pages with nothing
 // that can move the machine (Console, Temperatures) opt out via `lockFallbackWhilePrinting: false`.
 const isPrintingNow = computed(() => isPrintingStatus((machineStore.model as { state?: { status?: string } }).state?.status));
-const accessLocked = computed(() => !can("interact"));
+// Locked as a whole when the level has no `interact`, or when this page's stock content needs more (the stock Console is a command box on top
+// of the log - `rawCode`).
+const accessLocked = computed(() => {
+	if (!can("interact")) { return true; }
+	const needs = fallbackRequirement(props.pageId);
+	return needs !== null && !can(needs);
+});
+// The stock Dashboard embeds DWC's own macro browser, which also renames, deletes and uploads files, and that cannot be changed from here. A
+// level without `manageFiles` gets the editable equivalent of the dashboard instead (`seed`), whose macro panel is the run-only one. Nothing is
+// saved: it is the same stock content, built for viewing.
+const restrictedSeed = computed(() => !!props.fallback && !!props.seed && props.pageId === "/Dashboard" && !can("manageFiles"));
+const restrictedSeedLayout = computed(() => (restrictedSeed.value && props.seed ? props.seed() : []));
 const fallbackLocked = computed(() => (isPrintingNow.value && props.lockFallbackWhilePrinting !== false) || accessLocked.value);
 
 function resetBreakpoint() {
