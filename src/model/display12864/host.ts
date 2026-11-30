@@ -48,6 +48,13 @@ export function createEmulatorHost(options: EmulatorHostOptions): MenuHost {
 			return undefined;
 		},
 
+		// The board's own firmware, so a menu behaves as it does on THIS board (the files-item "menu" cut differs before 3.7.1).
+		get firmwareVersion() {
+			const boards = model().boards as Array<{ firmwareVersion?: unknown }> | undefined;
+			const v = boards?.[0]?.firmwareVersion;
+			return typeof v === "string" && v !== "" ? v : undefined;
+		},
+
 		sdMounted: () => (model().volumes as Array<{ mounted?: boolean }> | undefined)?.[0]?.mounted !== false,
 		visibilityCode: (code) => visibilityCode(model(), code),
 		evaluateCondition: (expression) => evaluateMenuCondition(model(), expression),

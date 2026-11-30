@@ -408,11 +408,11 @@ const sectorDirections = computed(() => {
 	return out;
 });
 function cardinalLabel(s: { axis: string; signed: number }): string {
-	const base = `${s.axis}${s.signed > 0 ? "+" : ""}${stepTitle(s.signed)}`;
+	const base = `${s.axis}${s.signed > 0 ? "+" : "-"}${stepTitle(s.signed)}`;
 	return blockedAxes.value.has(s.axis.toUpperCase()) ? `${base} — ${i18n.global.t("plugins.flexibleLayouts.jog.blockedUnhomed")}` : base;
 }
 function diagonalLabel(s: { xSign: number; ySign: number; step: number }): string {
-	const base = `${xAxisLetter.value}${s.xSign > 0 ? "+" : ""}${fmt(s.step)} ${yAxisLetter.value}${s.ySign > 0 ? "+" : ""}${stepTitle(s.step)}`;
+	const base = `${xAxisLetter.value}${s.xSign > 0 ? "+" : "-"}${fmt(s.step)} ${yAxisLetter.value}${s.ySign > 0 ? "+" : "-"}${stepTitle(s.step)}`;
 	return diagonalBlocked.value ? `${base} — ${i18n.global.t("plugins.flexibleLayouts.jog.blockedUnhomed")}` : base;
 }
 function onSectorKeydown(e: KeyboardEvent, id: string): void {

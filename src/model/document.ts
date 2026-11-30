@@ -188,7 +188,9 @@ export type Widget =
 		/** Live line chart sampling one or more object-model values over time. */
 		type: "chart";
 		title?: string;
-		series: Array<{ omPath: string; label?: string; color?: string }>;
+		/** `axis`: which vertical scale the series is drawn against - `left` (default) or `right`, a second scale with its own bounds, so
+		 *  a heater's power (0-100 %) can overlay its temperature (0-250 °C). The right axis only exists while a series uses it. */
+		series: Array<{ omPath: string; label?: string; color?: string; axis?: "left" | "right" }>;
 		/** How much history to keep on screen (seconds). */
 		windowSeconds?: number;
 		/** Sampling interval (ms). */
@@ -196,9 +198,13 @@ export type Widget =
 		/** Y-axis bounds. Leave undefined for auto-scaling. */
 		min?: number;
 		max?: number;
+		/** The same for the right axis (series with `axis: "right"`). */
+		rightMin?: number;
+		rightMax?: number;
 		/** Axis titles. */
 		xLabel?: string;
 		yLabel?: string;
+		rightLabel?: string;
 	}
 	| {
 		/**
@@ -262,6 +268,14 @@ export type Widget =
 		showFeedrate?: boolean;
 		/** Show a "motors off" (M18) button. */
 		showMotorsOff?: boolean;
+		/**
+		 * `rings` (default, and what a widget saved before this existed is): concentric step rings plus a Z bar.
+		 * `pad`: a compact button pad - an XY cross and a Z column of arrows, home buttons (all / X / Y, and the centres of the crosses) and ONE
+		 * step selector under it that sets the distance of every arrow.
+		 */
+		layout?: "rings" | "pad";
+		/** The distances the pad's selector offers, mm. Default 0.1, 1, 10, 25, 50, 100. */
+		padSteps?: Array<number>;
 		/** Theme colour for the control. */
 		color?: string;
 	}

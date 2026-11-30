@@ -1,7 +1,12 @@
 <template>
 	<div class="srf-root fill-height d-flex flex-column px-2 py-1" :class="{ 'srf-frozen': disabledNow }">
 		<span v-if="widget.label" class="srf-label text-truncate flex-shrink-0">{{ widget.label }}</span>
-		<UnhomedWarning :axes="unhomedNow" class="flex-shrink-0 mb-1" />
+		<!-- What blocks the run, and what to look at before it: errors and warnings, never silent. Reminders live in the confirm dialog. -->
+		<div v-if="problems.length" class="srf-checks flex-shrink-0 mb-1" role="status">
+			<v-alert v-for="c in problems" :key="c.key" :type="c.severity === 'error' ? 'error' : 'warning'" density="compact" variant="tonal" class="srf-alert">
+				{{ checkText(c) }}
+			</v-alert>
+		</div>
 
 		<div class="srf-fields flex-grow-1">
 			<v-text-field v-model.number="width" type="number" :min="1" :step="1" density="compact" variant="outlined"
@@ -28,7 +33,7 @@
 		</div>
 
 		<v-btn block class="flex-shrink-0 mt-2" :color="(overrideColor || widget.color) || 'primary'" prepend-icon="mdi-layers-triple-outline"
-			   :disabled="disabledNow || !paramsValid" @click="trigger">
+			   :disabled="disabledNow || blocked" @click="trigger">
 			{{ $t("plugins.flexibleLayouts.surfacing.run") }}
 		</v-btn>
 
@@ -37,7 +42,14 @@
 				<v-card-title>{{ $t("plugins.flexibleLayouts.surfacing.confirmTitle") }}</v-card-title>
 				<v-card-text>
 					<div class="mb-2">{{ $t("plugins.flexibleLayouts.surfacing.confirmText") }}</div>
-					<UnhomedWarning :axes="unhomedNow" class="mb-2" />
+					<template v-if="problems.length">
+						<div class="text-caption font-weight-bold mb-1">{{ $t("plugins.flexibleLayouts.surfacing.worthALook") }}</div>
+						<v-alert v-for="c in problems" :key="c.key" type="warning" density="compact" variant="tonal" class="mb-1 srf-alert">{{ checkText(c) }}</v-alert>
+					</template>
+					<template v-if="reminders.length">
+						<div class="text-caption font-weight-bold mt-2 mb-1">{{ $t("plugins.flexibleLayouts.surfacing.reminders") }}</div>
+						<ul class="srf-summary"><li v-for="c in reminders" :key="c.key">{{ checkText(c) }}</li></ul>
+					</template>
 					<ul class="srf-summary">
 						<li>{{ $t("plugins.flexibleLayouts.surfacing.summaryArea", { width: width, height: height }) }}</li>
 						<li>{{ $t("plugins.flexibleLayouts.surfacing.summaryPasses", { passes: preview.passes, rows: preview.rows }) }}</li>
@@ -65,8 +77,8 @@ import type { Widget } from "../model/document";
 import { generateSurfacingGCode, passCount, rowCount, type SurfacingParams } from "../util/surfacing";
 import { sendCodeChecked } from "../util/codeReply";
 import { unhomedAxes } from "../util/homedCheck";
+import { blocksRun, checkSurfacing, type SurfacingCheck } from "../util/surfacingChecks";
 import { WIDGET_PATCH_KEY } from "../util/widgetPatch";
-import UnhomedWarning from "./UnhomedWarning.vue";
 
 const props = defineProps<{ widget: Extract<Widget, { type: "surfacing" }>; overrideColor?: string; disabled?: boolean }>();
 const machineStore = useMachineStore();
@@ -120,13 +132,31 @@ function params(): SurfacingParams {
 // non-finite value - neither helper formats anything, so a half-typed field can't break the render.
 const preview = computed(() => ({ passes: passCount(params()), rows: rowCount(params()) }));
 
-/** Every numeric field must hold a real number before a program can be generated - an empty field
- *  reads as NaN, which the emitter now (correctly) refuses rather than writing "XNaN" into a file. */
-const paramsValid = computed(() => {
-	const p = params();
-	return ([p.width, p.height, p.toolDiameter, p.stepoverPercent, p.depthPerPass, p.totalDepth,
-		p.clearance, p.feed] as Array<unknown>).every((v) => typeof v === "number" && Number.isFinite(v));
+const checks = computed(() => {
+	const m = machineStore.model as {
+		state?: { status?: string; machineMode?: string };
+		spindles?: Array<{ state?: string } | null>;
+		move?: { axes?: Array<{ letter?: string; min?: number; max?: number } | null> };
+	};
+	const travelOf = (letter: string): number | undefined => {
+		const a = m.move?.axes?.find((x) => x?.letter?.toUpperCase() === letter);
+		return a && typeof a.min === "number" && typeof a.max === "number" ? a.max - a.min : undefined;
+	};
+	return checkSurfacing(params(), {
+		status: m.state?.status,
+		machineMode: m.state?.machineMode,
+		spindleRunning: (m.spindles ?? []).some((s) => s?.state === "forward" || s?.state === "reverse"),
+		travel: { x: travelOf("X"), y: travelOf("Y"), z: travelOf("Z") },
+		unhomed: unhomedNow.value,
+	});
 });
+/** Errors and warnings; the panel and the dialog list these. */
+const problems = computed(() => checks.value.filter((c) => c.severity !== "info"));
+const reminders = computed(() => checks.value.filter((c) => c.severity === "info"));
+const blocked = computed(() => blocksRun(checks.value));
+function checkText(c: SurfacingCheck): string {
+	return i18n.global.t(`plugins.flexibleLayouts.surfacing.check.${c.key}`, c.vars ?? {});
+}
 
 const fileName = computed(() => "0:/gcodes/flexible-layouts-surfacing.gcode");
 
@@ -178,6 +208,9 @@ async function run(): Promise<void> {
 	   cutting cleanly into the border. */
 	padding-top: 10px;
 }
+.srf-alert { font-size: 0.78em; }
+.srf-checks { max-height: 40%; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.srf-checks :deep(.v-alert) { flex: none; }
 .srf-summary { padding-left: 1.1em; }
 .srf-summary li { margin-bottom: 2px; }
 </style>

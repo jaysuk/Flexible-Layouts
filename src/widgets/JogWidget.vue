@@ -21,7 +21,31 @@
 			</label>
 		</div>
 
-		<div class="d-flex flex-grow-1 ga-2 jog-body">
+		<!-- Button pad layout: an XY cross and a Z column of arrows, the home buttons beside them, one step selector below. -->
+		<div v-if="padLayout" class="jog-padwrap d-flex flex-column flex-grow-1 ga-2">
+			<div class="jog-pad flex-grow-1">
+				<button v-for="b in padArrows" :key="b.id" type="button" class="jog-pad-btn" :class="[b.cls, { 'jog-pad-blocked': b.blocked }]"
+						:style="{ gridColumn: b.col, gridRow: b.row }" :disabled="disabledNow"
+						:aria-label="b.label" :title="b.label" @click="b.run">
+					<v-icon size="small">{{ b.icon }}</v-icon>
+				</button>
+				<template v-if="widget.showHome !== false">
+					<button v-for="h in padHomes" :key="h.id" type="button" class="jog-pad-btn jog-pad-home"
+							:class="{ 'jog-home-unhomed': h.unhomed }"
+							:style="{ gridColumn: h.col, gridRow: h.row, background: sectorFill, color: homeText }" :disabled="disabledNow"
+							:aria-label="h.label" :title="h.label" @click="h.run">
+						<v-icon size="small">mdi-home</v-icon><span v-if="h.text" class="jog-pad-home-text">{{ h.text }}</span>
+					</button>
+				</template>
+			</div>
+			<div class="jog-padsteps flex-shrink-0" role="group" :aria-label="$t('plugins.flexibleLayouts.jog.padStep')">
+				<button v-for="(s, k) in padStepList" :key="'ps' + k" type="button" class="jog-padstep"
+						:class="{ 'jog-padstep-on': k === padSelected }" :aria-pressed="k === padSelected"
+						:title="stepTitle(s)" @click="padStepIndex = k" @contextmenu.prevent="editPadStep(k)">{{ fmt(s) }}</button>
+			</div>
+		</div>
+
+		<div v-else class="d-flex flex-grow-1 ga-2 jog-body">
 			<!-- XY concentric rings. The hub home-button is drawn INSIDE the SVG so it scales and
 				 stays aligned with the click sectors at any aspect ratio. -->
 			<div class="jog-xy">
@@ -113,7 +137,7 @@ import { useMachineStore } from "@/stores/machine";
 import { LogLevel, useUiStore } from "@/stores/ui";
 
 import type { Widget } from "../model/document";
-import { resolveColor } from "../util/color";
+import { parseRgb, relativeLuminance, resolveColor } from "../util/color";
 import { polar, sectorPath as _sectorPath } from "../util/shapes";
 import { unhomedAxes } from "../util/homedCheck";
 import { ringNavigation, vSvgButton } from "../util/svgButton";
@@ -282,6 +306,81 @@ const dirLabels = computed(() =>
 function quote(letter: string): string {
 	return /[a-z]/.test(letter) ? `'${letter}` : letter;
 }
+
+// --- button pad layout ---------------------------------------------------------------
+const padLayout = computed(() => props.widget.layout === "pad");
+const padStepList = computed(() => (props.widget.padSteps?.length ? props.widget.padSteps : [0.1, 1, 10, 25, 50, 100]));
+/** The selected distance: an index into the list, so a right-click edit of a step keeps the selection. Starts on 1 mm when the list has it. */
+const padStepIndex = ref(-1);
+const padSelected = computed(() => {
+	const list = padStepList.value;
+	return padStepIndex.value >= 0 && padStepIndex.value < list.length ? padStepIndex.value : Math.max(0, list.indexOf(1));
+});
+const padStep = computed(() => padStepList.value[padSelected.value] ?? 1);
+// Text on the home buttons: dark on a light fill, light on a dark one (a theme token cannot be measured, so it keeps the light text).
+const homeText = computed(() => {
+	const rgb = parseRgb(sectorFill.value);
+	return rgb !== null && relativeLuminance(rgb) > 0.4 ? "#1b1b1b" : "#fff";
+});
+
+interface PadArrow { id: string; col: number; row: number; icon: string; cls: string; label: string; blocked: boolean; run: () => void }
+function padArrow(id: string, col: number, row: number, icon: string, axis: string, positive: boolean, invert: boolean | undefined, feed: () => number): PadArrow {
+	const signed = (positive ? 1 : -1) * (invert ? -1 : 1) * padStep.value;
+	const blocked = blockedAxes.value.has(axis.toUpperCase());
+	const base = `${axis}${signed > 0 ? "+" : "-"}${stepTitle(signed)}`;
+	return {
+		id, col, row, icon, cls: "", blocked,
+		label: blocked ? `${base} — ${i18n.global.t("plugins.flexibleLayouts.jog.blockedUnhomed")}` : base,
+		run: () => jog(axis, signed, feed()),
+	};
+}
+/** Columns 1-3 are the XY cross, column 4 the Z column, column 5 the home buttons. */
+const padArrows = computed<Array<PadArrow>>(() => {
+	const x = xAxisLetter.value, y = yAxisLetter.value, z = zAxisLetter.value;
+	const out: Array<PadArrow> = [
+		padArrow("yp", 2, 1, "mdi-arrow-up", y, true, props.widget.invertY, () => yFeed.value),
+		padArrow("xn", 1, 2, "mdi-arrow-left", x, false, props.widget.invertX, () => xFeed.value),
+		padArrow("xp", 3, 2, "mdi-arrow-right", x, true, props.widget.invertX, () => xFeed.value),
+		padArrow("yn", 2, 3, "mdi-arrow-down", y, false, props.widget.invertY, () => yFeed.value),
+	];
+	if (props.widget.showZ !== false) {
+		out.push(
+			padArrow("zp", 4, 1, "mdi-arrow-up", z, true, props.widget.invertZ, () => zFeed.value),
+			padArrow("zn", 4, 3, "mdi-arrow-down", z, false, props.widget.invertZ, () => zFeed.value),
+		);
+	}
+	return out;
+});
+const padHomes = computed(() => {
+	const x = xAxisLetter.value, y = yAxisLetter.value, z = zAxisLetter.value;
+	const t = (k: string, vars: Record<string, string> = {}) => i18n.global.t(`plugins.flexibleLayouts.jog.${k}`, vars);
+	const out: Array<{ id: string; col: number; row: number; text: string; label: string; unhomed: boolean; run: () => void }> = [
+		{ id: "hxy", col: 2, row: 2, text: "", label: `${t("home")} ${x}${y}`, unhomed: isUnhomed(x) || isUnhomed(y), run: homeXY },
+		{ id: "hall", col: 5, row: 1, text: t("padAll"), label: t("homeAll"), unhomed: false, run: homeAll },
+		{ id: "hx", col: 5, row: 2, text: x, label: `${t("home")} ${x}`, unhomed: isUnhomed(x), run: homeX },
+		{ id: "hy", col: 5, row: 3, text: y, label: `${t("home")} ${y}`, unhomed: isUnhomed(y), run: homeY },
+	];
+	if (props.widget.showZ !== false) {
+		out.push({ id: "hz", col: 4, row: 2, text: "", label: t("homeZ"), unhomed: isUnhomed(z), run: homeZ });
+	}
+	return out;
+});
+function homeXY(): void {
+	if (!disabledNow.value) {
+		void machineStore.sendCode(`G28 ${quote(xAxisLetter.value)} ${quote(yAxisLetter.value)}`);
+	}
+}
+async function editPadStep(index: number): Promise<void> {
+	const v = await getNumericInput(
+		i18n.global.t("plugins.flexibleLayouts.jog.editStepTitle"),
+		i18n.global.t("plugins.flexibleLayouts.jog.stepAmount"),
+		padStepList.value[index],
+		0,
+	);
+	if (v !== null && !Number.isNaN(v) && v > 0) {
+		props.widget.padSteps = padStepList.value.map((s, i) => (i === index ? v : s));
+	}
+}
 // ---- keyboard access to the ring pad --------------------------------------------------------------------
 const xySvg = ref<SVGElement | null>(null);
 const rovingId = ref<string | null>(null);
@@ -290,7 +389,7 @@ const rovingSector = computed(() => (xySectors.value.some((s) => s.id === roving
 /** Clockwise directions, each listing its rings from the outside in - what ringNavigation walks. */
 const sectorDirections = computed(() => cardinals.value.map((card) => xySectors.value.filter((s) => s.id.startsWith(`${card.key}-`)).map((s) => s.id)));
 function sectorLabel(s: { axis: string; signed: number }): string {
-	const base = `${s.axis}${s.signed > 0 ? "+" : ""}${stepTitle(s.signed)}`;
+	const base = `${s.axis}${s.signed > 0 ? "+" : "-"}${stepTitle(s.signed)}`;
 	return blockedAxes.value.has(s.axis.toUpperCase()) ? `${base} — ${i18n.global.t("plugins.flexibleLayouts.jog.blockedUnhomed")}` : base;
 }
 function onSectorKeydown(e: KeyboardEvent, id: string): void {
@@ -415,6 +514,58 @@ async function editStep(arr: "xy" | "z", index: number): Promise<void> {
 	opacity: 0.5;
 	pointer-events: none;
 }
+/* Button pad layout */
+.jog-padwrap { min-height: 0; }
+.jog-pad {
+	min-height: 0;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.5fr);
+	grid-template-rows: repeat(3, minmax(0, 1fr));
+	gap: 6px;
+}
+.jog-pad-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.3em;
+	min-width: 0;
+	min-height: 2em;
+	border: 0;
+	border-radius: 6px;
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+	color: inherit;
+	background: rgba(var(--v-theme-on-surface), 0.12);
+}
+.jog-pad-btn:hover:not(:disabled) { background: rgba(var(--v-theme-on-surface), 0.2); }
+.jog-pad-btn:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
+.jog-pad-btn:disabled { cursor: not-allowed; opacity: 0.5; }
+.jog-pad-home:hover:not(:disabled) { filter: brightness(1.1); }
+.jog-pad-home-text { letter-spacing: 0.05em; }
+.jog-pad-blocked { background: rgba(var(--v-theme-warning), 0.35); cursor: not-allowed; }
+.jog-padsteps {
+	display: flex;
+	border-radius: 6px;
+	overflow: hidden;
+	background: rgba(var(--v-theme-on-surface), 0.12);
+}
+.jog-padstep {
+	flex: 1 1 0;
+	min-width: 0;
+	padding: 0.45em 0.2em;
+	border: 0;
+	border-left: 1px solid rgba(var(--v-theme-on-surface), 0.15);
+	font: inherit;
+	font-weight: 700;
+	color: inherit;
+	background: transparent;
+	cursor: pointer;
+}
+.jog-padstep:first-child { border-left: 0; }
+.jog-padstep:hover { background: rgba(var(--v-theme-on-surface), 0.1); }
+.jog-padstep:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: -2px; }
+.jog-padstep-on { background: rgba(var(--v-theme-on-surface), 0.28); }
 .jog-body {
 	min-height: 0;
 }

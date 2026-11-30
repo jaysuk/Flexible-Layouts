@@ -308,6 +308,12 @@
 									  hide-details style="max-width: 180px"
 									  :label="$t('plugins.flexibleLayouts.properties.color')" />
 						</div>
+						<v-btn-toggle :model-value="s.axis ?? 'left'" mandatory density="compact" variant="outlined" divided class="mt-2"
+									  :aria-label="$t('plugins.flexibleLayouts.properties.seriesAxis')"
+									  @update:model-value="(v: string) => { s.axis = v === 'right' ? 'right' : undefined; }">
+							<v-btn value="left" size="small">{{ $t("plugins.flexibleLayouts.properties.axisLeft") }}</v-btn>
+							<v-btn value="right" size="small">{{ $t("plugins.flexibleLayouts.properties.axisRight") }}</v-btn>
+						</v-btn-toggle>
 					</v-sheet>
 					<v-row dense>
 						<v-col cols="6">
@@ -328,6 +334,20 @@
 							<v-text-field persistent-placeholder v-model.number="draft.max" type="number" density="compact" variant="outlined"
 										  hide-details :label="$t('plugins.flexibleLayouts.properties.max')" />
 						</v-col>
+						<template v-if="draft.series.some((s) => s.axis === 'right')">
+							<v-col cols="6">
+								<v-text-field persistent-placeholder v-model.number="draft.rightMin" type="number" density="compact" variant="outlined"
+											  hide-details :label="$t('plugins.flexibleLayouts.properties.rightMin')" />
+							</v-col>
+							<v-col cols="6">
+								<v-text-field persistent-placeholder v-model.number="draft.rightMax" type="number" density="compact" variant="outlined"
+											  hide-details :label="$t('plugins.flexibleLayouts.properties.rightMax')" />
+							</v-col>
+							<v-col cols="12">
+								<v-text-field persistent-placeholder v-model="draft.rightLabel" density="compact" variant="outlined" hide-details
+											  :label="$t('plugins.flexibleLayouts.properties.rightLabel')" />
+							</v-col>
+						</template>
 						<v-col cols="6">
 							<v-text-field persistent-placeholder v-model="draft.xLabel" density="compact" variant="outlined" hide-details
 										  :label="$t('plugins.flexibleLayouts.properties.xLabel')" />
@@ -373,11 +393,19 @@
 										  :label="$t('plugins.flexibleLayouts.jog.zAxis')" />
 						</v-col>
 					</v-row>
-					<v-text-field persistent-placeholder v-model="xyStepsText" class="mt-2" density="compact" variant="outlined" hide-details
-								  :label="$t('plugins.flexibleLayouts.jog.xySteps')"
-								  :hint="$t('plugins.flexibleLayouts.jog.stepsHint')" persistent-hint />
-					<v-text-field persistent-placeholder v-model="zStepsText" class="mt-2" density="compact" variant="outlined" hide-details
-								  :label="$t('plugins.flexibleLayouts.jog.zSteps')" />
+					<v-select v-model="draft.layout" class="mt-2" :items="jogLayoutItems" item-title="title" item-value="value" density="compact" variant="outlined"
+							  hide-details :label="$t('plugins.flexibleLayouts.jog.layout')" />
+					<template v-if="draft.layout === 'pad'">
+						<v-text-field persistent-placeholder v-model="padStepsText" class="mt-2" density="compact" variant="outlined" hide-details
+									  :label="$t('plugins.flexibleLayouts.jog.padSteps')" :hint="$t('plugins.flexibleLayouts.jog.padStepsHint')" persistent-hint />
+					</template>
+					<template v-else>
+						<v-text-field persistent-placeholder v-model="xyStepsText" class="mt-2" density="compact" variant="outlined" hide-details
+									  :label="$t('plugins.flexibleLayouts.jog.xySteps')"
+									  :hint="$t('plugins.flexibleLayouts.jog.stepsHint')" persistent-hint />
+						<v-text-field persistent-placeholder v-model="zStepsText" class="mt-2" density="compact" variant="outlined" hide-details
+									  :label="$t('plugins.flexibleLayouts.jog.zSteps')" />
+					</template>
 					<v-row dense class="mt-1">
 						<v-col cols="4">
 							<v-text-field persistent-placeholder v-model.number="draft.xFeedrate" type="number" density="compact"
@@ -1716,6 +1744,14 @@ const xyStepsText = computed({
 	get: () => (draft.value?.xySteps ?? []).join(", "),
 	set: (text: string) => { if (draft.value) { draft.value.xySteps = parseSteps(text); } },
 });
+const padStepsText = computed({
+	get: () => (draft.value?.padSteps ?? [0.1, 1, 10, 25, 50, 100]).join(", "),
+	set: (text: string) => { if (draft.value) { draft.value.padSteps = parseSteps(text); } },
+});
+const jogLayoutItems = computed(() => [
+	{ title: i18n.global.t("plugins.flexibleLayouts.jog.layoutRings"), value: "rings" },
+	{ title: i18n.global.t("plugins.flexibleLayouts.jog.layoutPad"), value: "pad" },
+]);
 const zStepsText = computed({
 	get: () => (draft.value?.zSteps ?? []).join(", "),
 	set: (text: string) => { if (draft.value) { draft.value.zSteps = parseSteps(text); } },

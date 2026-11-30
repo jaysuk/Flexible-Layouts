@@ -47,6 +47,18 @@ describe("host", () => {
 		expect(sent).toEqual(["G28"]);
 	});
 
+	it("emulates the connected board's firmware (the files-menu cut differs before 3.7.1), and the newest one when it is unknown", () => {
+		let model: Record<string, unknown> = { boards: [{ firmwareVersion: "3.7.0" }] };
+		const host = createEmulatorHost({ source: menuSourceFromTexts({}), model: () => model });
+		expect(host.firmwareVersion).toBe("3.7.0");
+		model = { boards: [{ firmwareVersion: "3.7.1-rc.1" }] };
+		expect(host.firmwareVersion).toBe("3.7.1-rc.1");
+		for (const m of [{}, { boards: [] }, { boards: [{ firmwareVersion: "" }] }, { boards: [{}] }]) {
+			model = m;
+			expect(host.firmwareVersion).toBeUndefined();
+		}
+	});
+
 	it("puts RRF's bare paths on volume 0", () => {
 		expect(sdPath("/gcodes")).toBe("0:/gcodes");
 		expect(sdPath("1:/x")).toBe("1:/x");
