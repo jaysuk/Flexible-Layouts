@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.14.0 - 2026-12-08
+## 1.14.1 - 2026-12-08
 
 This release adds **support for RepRapFirmware / DuetWebControl 3.7.1**, **autocomplete for variables and globals** in the G-code editor, a **global font override** and an optional **upload menu**. It still works with 3.7.0 and 3.7.1-rc.1.
 
