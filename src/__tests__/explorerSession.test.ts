@@ -238,16 +238,19 @@ describe("GcodeCmEditor remembers where you were", () => {
 	});
 
 	it("stashes unsaved text as it goes, and only then", async () => {
-		const clean = mountInDwc(GcodeCmEditor, { props: { filename: "0:/macros/a.g" } });
+		// Listeners rather than `emitted()`: @vue/test-utils 2.6 records nothing emitted while unmounting.
+		const onClean = vi.fn();
+		const clean = mountInDwc(GcodeCmEditor, { props: { filename: "0:/macros/a.g", onStash: onClean } as never });
 		await vi.waitFor(() => expect(clean.text()).toContain("G1 X10"));
 		clean.unmount();
-		expect(clean.emitted("stash")).toBeUndefined();
+		expect(onClean).not.toHaveBeenCalled();
 
-		const dirty = mountInDwc(GcodeCmEditor, { props: { filename: "0:/macros/a.g" } });
+		const onStash = vi.fn();
+		const dirty = mountInDwc(GcodeCmEditor, { props: { filename: "0:/macros/a.g", onStash } as never });
 		await vi.waitFor(() => expect(dirty.text()).toContain("G1 X10"));
 		type(dirty, "; hi\n");
 		dirty.unmount();
-		expect(dirty.emitted("stash")).toEqual([["; hi\nG28\nG1 X10\n"]]);
+		expect(onStash.mock.calls).toEqual([["; hi\nG28\nG1 X10\n"]]);
 	});
 
 	it("puts a draft over the file, dirty, with no clean moment in between", async () => {

@@ -54,7 +54,8 @@ describe("contrast maths (WCAG)", () => {
 });
 
 describe("alerts are announced by severity", () => {
-	const alertWith = (severity?: string) => mountInDwc(AlertWidget, { props: { widget: { type: "alert", omPath: "state.flag", operator: "truthy", message: "x", severity } as never } });
+	// A real transition: from Vuetify 4.3 the alert sits inside one, and a stubbed one keeps the `role` for itself.
+	const alertWith = (severity?: string) => mountInDwc(AlertWidget, { props: { widget: { type: "alert", omPath: "state.flag", operator: "truthy", message: "x", severity } as never }, global: { stubs: { transition: false } } });
 	const flag = () => setModel({ ...(loadObjectModel() as Record<string, unknown>), state: { ...((loadObjectModel() as { state: object }).state), flag: true } });
 
 	it.each([

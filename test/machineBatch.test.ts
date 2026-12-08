@@ -1,5 +1,6 @@
 import { flushPromises } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
+import { reactive } from "vue";
 import { lastCode, loadObjectModel, mountInDwc, notifications, sentCodes, setConnected, setFiles, setModel } from "dwc-plugin-test-kit";
 
 import { createDefaultWidget } from "../src/model/document";
@@ -95,7 +96,8 @@ describe("extruder widget", () => {
 	});
 
 	it("mm/s <-> mm/min toggle converts the displayed value without changing the sent feedrate", async () => {
-		const widget = { ...createDefaultWidget("extruder"), feedrate: 300 } as Extract<Widget, { type: "extruder" }>;
+		// Reactive, as a widget from the layout document is (@vue/test-utils 2.6 no longer makes mount props deeply reactive).
+		const widget = reactive({ ...createDefaultWidget("extruder"), feedrate: 300 }) as Extract<Widget, { type: "extruder" }>;
 		const w = mount(widget);
 		const input = w.find(".ex-num");
 		expect((input.element as HTMLInputElement).value).toBe("300"); // mm/min, unchanged
