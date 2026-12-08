@@ -415,6 +415,10 @@
 		"customColors": "Custom colours",
 		"customColorsHint": "Define named colours here; they appear in every widget and panel colour picker so you can reuse a palette across the layout.",
 		"colorName": "Name",
+		"fontsTitle": "Fonts",
+		"fontsHint": "Changes the text of the whole interface. Pick one or type the name of any font installed on the device; a device without it falls back to the normal font.",
+		"fontInterface": "Interface font",
+		"fontMono": "Code font (editor, console, read-outs)",
 		"editHelp": "Edit the dashboard theme: colours, top bar, and named custom colours."
 	},
 	"panelColors": {

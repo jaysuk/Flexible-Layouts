@@ -75,7 +75,7 @@ function confirm(): void {
 	min-block-size: 4rem;
 	max-block-size: 14rem;
 	overflow: auto;
-	font-family: monospace;
+	font-family: var(--fl-font-mono, monospace);
 	font-size: 0.8125rem;
 	white-space: pre;
 	border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));

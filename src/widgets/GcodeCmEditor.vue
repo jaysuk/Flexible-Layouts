@@ -15,7 +15,7 @@
 }
 .gcode-cm-editor-host :deep(.cm-scroller) {
 	overflow: auto;
-	font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+	font-family: var(--fl-font-mono, ui-monospace, "Cascadia Code", Menlo, Consolas, monospace);
 	font-size: 0.8125rem;
 }
 </style>
@@ -347,7 +347,11 @@ function editorExtensions(theme: ThemeController, indentation: IndentationContro
 		// The Tab key inserts this many spaces, existing tabs are drawn this wide, and save converts them.
 		indentation.extension,
 		whitespace.extension,
-		...(isGcode ? [gcodeCompletion()] : isBoard ? [boardTxtCompletion()] : []),
+		// Globals come from the connected machine; commands and letters its firmware does not have are not offered.
+		...(isGcode ? [gcodeCompletion({
+			getObjectModel: () => machineStore.model,
+			getFirmwareVersion: () => (machineStore.model as { boards?: Array<{ firmwareVersion?: string }> }).boards?.[0]?.firmwareVersion || undefined,
+		})] : isBoard ? [boardTxtCompletion()] : []),
 		gcodeLintUi(),
 		lintGutter(),
 		// Re-checks the lines being typed on (and, after a pause, the whole file when it is small enough),

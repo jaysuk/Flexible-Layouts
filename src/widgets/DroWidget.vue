@@ -65,5 +65,5 @@ const axes = computed(() => {
 .dro-body { min-height: 0; overflow-y: auto; }
 .dro-row { display: flex; align-items: baseline; gap: 6px; padding: 1px 2px; }
 .dro-letter { font-weight: 700; width: 1.4em; }
-.dro-pos { margin-left: auto; font-family: monospace; font-size: 1em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dro-pos { margin-left: auto; font-family: var(--fl-font-mono, monospace); font-size: 1em; font-weight: 600; font-variant-numeric: tabular-nums; }
 </style>

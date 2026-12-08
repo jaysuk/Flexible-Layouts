@@ -127,16 +127,16 @@ function commitEdit(letter: string, text: string): void {
 .wcs-row { display: flex; align-items: baseline; gap: 6px; padding: 1px 2px; }
 .wcs-letter { font-weight: 700; width: 1.3em; }
 .wcs-pos {
-  margin-left: auto; font: inherit; font-family: monospace; font-weight: 600; font-variant-numeric: tabular-nums;
+  margin-left: auto; font: inherit; font-family: var(--fl-font-mono, monospace); font-weight: 600; font-variant-numeric: tabular-nums;
   background: none; border: none; color: inherit; padding: 0; cursor: pointer; border-radius: 3px;
 }
 .wcs-pos:hover, .wcs-pos:focus-visible { background: rgba(var(--v-theme-on-surface), 0.08); }
 .wcs-pos-input {
-  margin-left: auto; width: 5em; font: inherit; font-family: monospace; font-weight: 600;
+  margin-left: auto; width: 5em; font: inherit; font-family: var(--fl-font-mono, monospace); font-weight: 600;
   font-variant-numeric: tabular-nums; text-align: right; color: inherit;
   background: rgba(var(--v-theme-on-surface), 0.04); border: 1px solid rgb(var(--v-theme-primary)); border-radius: 3px;
   padding: 0 3px;
 }
-.wcs-mpos { font-family: monospace; font-size: 0.72em; opacity: 0.6; font-variant-numeric: tabular-nums; min-width: 4.5em; text-align: right; }
+.wcs-mpos { font-family: var(--fl-font-mono, monospace); font-size: 0.72em; opacity: 0.6; font-variant-numeric: tabular-nums; min-width: 4.5em; text-align: right; }
 .wcs-zero { min-width: 0; padding: 0 6px; }
 </style>

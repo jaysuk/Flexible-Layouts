@@ -8,6 +8,7 @@
 import { registerTheme, unregisterTheme } from "@/plugins";
 import { useSettingsStore } from "@/stores/settings";
 
+import { applyFontOverride } from "./fontOverride";
 import { useLayoutStore } from "./store";
 
 const THEME_NAME = "flex-custom";
@@ -41,6 +42,9 @@ export const THEME_TOKENS = [
 export function applyTheme(): void {
 	const doc = useLayoutStore().document.value;
 	const settings = useSettingsStore();
+
+	// Independent of the palette: a font works with the custom theme off.
+	applyFontOverride(doc.theme);
 
 	// unregisterTheme is a no-op when not registered, so this also covers the first call and HMR.
 	unregisterTheme(THEME_NAME);

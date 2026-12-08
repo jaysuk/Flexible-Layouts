@@ -104,7 +104,7 @@ const html = computed(() => {
 .nt-root :deep(h3), .nt-root :deep(h4) { font-size: 0.9em; font-weight: 600; margin: 4px 0 2px; }
 .nt-root :deep(p) { margin: 0 0 6px; }
 .nt-root :deep(ul) { margin: 0 0 6px; padding-left: 1.2em; }
-.nt-root :deep(code) { font-family: monospace; background: rgba(var(--v-theme-on-surface), 0.08); padding: 0 3px; border-radius: 3px; }
+.nt-root :deep(code) { font-family: var(--fl-font-mono, monospace); background: rgba(var(--v-theme-on-surface), 0.08); padding: 0 3px; border-radius: 3px; }
 .nt-root :deep(a) { color: rgb(var(--v-theme-primary)); }
 .nt-editor {
 	width: 100%;

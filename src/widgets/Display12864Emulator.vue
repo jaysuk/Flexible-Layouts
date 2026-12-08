@@ -271,6 +271,6 @@ defineExpose({ display, reload, turn, restart, showSampleMessageBox });
 	background: var(--d12864-off);
 	cursor: pointer;
 }
-.d12864-command { font-family: monospace; }
+.d12864-command { font-family: var(--fl-font-mono, monospace); }
 .d12864-problems { max-height: 9rem; overflow: auto; }
 </style>

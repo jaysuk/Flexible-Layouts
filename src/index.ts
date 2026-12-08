@@ -43,6 +43,7 @@ import { installErrorCapture } from "dwc-plugin-runtime";
 import { migrateGlobalHides, registerExistingCustomPages } from "./model/pageManager";
 import { registerDocument } from "./model/store";
 import { applyTheme } from "./model/theme";
+import { clearFontOverride } from "./model/fontOverride";
 import { createPageOverride } from "./page/pageOverride";
 import FlexShell from "./shell/FlexShell.vue";
 import FlexSettingsTab from "./settings/FlexSettingsTab.vue";
@@ -148,6 +149,7 @@ function onPluginUnloaded(id: string): void {
 		uninstallMaintenanceReminderNudge();
 		teardownScreenState();
 		uninstallSoundCues();
+		clearFontOverride();
 		Events.off("dwcPluginUnloaded", onPluginUnloaded);
 	}
 }

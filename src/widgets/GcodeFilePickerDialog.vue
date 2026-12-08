@@ -111,6 +111,6 @@ function close(): void {
 
 <style scoped>
 .gfp-bar { display: flex; align-items: center; gap: 4px; padding: 0 16px 4px; }
-.gfp-path { font-size: 0.75rem; opacity: 0.7; font-family: monospace; min-width: 0; }
+.gfp-path { font-size: 0.75rem; opacity: 0.7; font-family: var(--fl-font-mono, monospace); min-width: 0; }
 .gfp-list { max-height: 50vh; overflow-y: auto; padding-top: 0; }
 </style>

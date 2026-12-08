@@ -193,6 +193,6 @@ async function onDelete(id: string): Promise<void> {
 
 <style scoped>
 .mnt-detail-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 2px 0; font-size: 0.85em; }
-.mnt-cond { font-family: monospace; margin-left: 12px; }
+.mnt-cond { font-family: var(--fl-font-mono, monospace); margin-left: 12px; }
 .mnt-cond-result { margin: 2px 0 0 4px; }
 </style>

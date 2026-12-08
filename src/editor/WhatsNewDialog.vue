@@ -66,7 +66,7 @@ function highlightsFor(version: string): Array<WhatsNewWidgetHighlight> {
 <style scoped>
 .wn-body { max-height: 65vh; }
 .wn-entry-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.wn-version { font-family: monospace; font-weight: 700; }
+.wn-version { font-family: var(--fl-font-mono, monospace); font-weight: 700; }
 .wn-name { font-size: 1rem; font-weight: 700; }
 
 .wn-widgets-heading {
@@ -84,11 +84,11 @@ function highlightsFor(version: string): Array<WhatsNewWidgetHighlight> {
 .wn-notes :deep(h4:first-child) { margin-top: 0; }
 .wn-notes :deep(div) { margin: 2px 0; }
 .wn-notes :deep(code) {
-	font-family: monospace; font-size: 0.9em; background: rgba(var(--v-theme-on-surface), 0.08);
+	font-family: var(--fl-font-mono, monospace); font-size: 0.9em; background: rgba(var(--v-theme-on-surface), 0.08);
 	padding: 0 4px; border-radius: 3px;
 }
 .wn-notes :deep(a.wn-ref) {
-	font-family: monospace; font-size: 0.82em; color: rgba(var(--v-theme-on-surface), 0.6);
+	font-family: var(--fl-font-mono, monospace); font-size: 0.82em; color: rgba(var(--v-theme-on-surface), 0.6);
 	background: rgba(var(--v-theme-on-surface), 0.06); padding: 0 5px; border-radius: 3px;
 	text-decoration: none;
 }

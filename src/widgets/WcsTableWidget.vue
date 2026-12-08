@@ -232,7 +232,7 @@ function clearRotation(): void {
 .wt-code { min-width: 0; padding: 0 6px; font-size: 0.78em; }
 .wt-name { display: inline-block; max-width: 8em; opacity: 0.85; }
 .wt-offset {
-	width: 5.5em; font-family: monospace; font-variant-numeric: tabular-nums;
+	width: 5.5em; font-family: var(--fl-font-mono, monospace); font-variant-numeric: tabular-nums;
 	background: transparent; border: 1px solid rgba(127, 127, 127, 0.25); border-radius: 3px;
 	padding: 1px 3px; color: inherit;
 }

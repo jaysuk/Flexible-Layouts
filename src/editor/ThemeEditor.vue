@@ -53,6 +53,17 @@
 					<v-btn :aria-label="$t('plugins.flexibleLayouts.a11y.delete')" icon="mdi-close" size="x-small" variant="text" color="error" @click="removeCustomColor(i)" />
 				</div>
 
+				<!-- Global font override (per profile, independent of the theme toggle) -->
+				<v-divider class="my-4" />
+				<div class="text-title-small mb-1">{{ $t("plugins.flexibleLayouts.theme.fontsTitle") }}</div>
+				<div class="text-caption text-medium-emphasis mb-2">{{ $t("plugins.flexibleLayouts.theme.fontsHint") }}</div>
+				<v-combobox :model-value="theme.fontFamily ?? null" :items="FONT_CHOICES" density="compact" variant="outlined" hide-details clearable
+							class="mb-2 flex-font-interface" :label="$t('plugins.flexibleLayouts.theme.fontInterface')"
+							@update:model-value="setFont('fontFamily', $event)" />
+				<v-combobox :model-value="theme.monoFontFamily ?? null" :items="MONO_FONT_CHOICES" density="compact" variant="outlined" hide-details clearable
+							class="flex-font-mono" :label="$t('plugins.flexibleLayouts.theme.fontMono')"
+							@update:model-value="setFont('monoFontFamily', $event)" />
+
 				<!-- Top bar styling (per profile, independent of the theme toggle) -->
 				<v-divider class="my-4" />
 				<div class="text-title-small mb-2">{{ $t("plugins.flexibleLayouts.theme.headerTitle") }}</div>
@@ -78,6 +89,7 @@
 import { computed, onBeforeUnmount } from "vue";
 
 import { useLayoutStore } from "../model/store";
+import { FONT_CHOICES, MONO_FONT_CHOICES } from "../model/fontOverride";
 import { applyTheme, THEME_TOKENS } from "../model/theme";
 
 defineProps<{ modelValue: boolean }>();
@@ -164,6 +176,16 @@ function setColor(token: string, value: string) {
 
 function clearColor(token: string) {
 	delete theme.value.colors[token];
+	apply();
+}
+
+function setFont(key: "fontFamily" | "monoFontFamily", value: unknown) {
+	const name = typeof value === "string" ? value.trim() : "";
+	if (name) {
+		theme.value[key] = name;
+	} else {
+		delete theme.value[key];
+	}
 	apply();
 }
 

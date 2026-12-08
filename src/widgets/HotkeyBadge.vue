@@ -22,7 +22,7 @@ const text = computed(() => (hotkeysEnabled.value && validateHotkey(props.combo)
 	border-radius: 3px;
 	font-size: 0.65em;
 	line-height: 1.5;
-	font-family: monospace;
+	font-family: var(--fl-font-mono, monospace);
 	color: rgb(var(--v-theme-on-surface));
 	background: rgba(var(--v-theme-surface), 0.75);
 	border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));

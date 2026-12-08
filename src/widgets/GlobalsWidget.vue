@@ -136,8 +136,8 @@ function setBool(name: string, value: boolean): void {
   border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.07);
 }
 .gl-row:last-child { border-bottom: none; }
-.gl-name { flex: 1 1 6rem; min-width: 4rem; font-family: monospace; font-size: 0.8em; }
-.gl-ro { flex: 1 1 6rem; text-align: right; font-family: monospace; font-size: 0.8em; opacity: 0.8; }
+.gl-name { flex: 1 1 6rem; min-width: 4rem; font-family: var(--fl-font-mono, monospace); font-size: 0.8em; }
+.gl-ro { flex: 1 1 6rem; text-align: right; font-family: var(--fl-font-mono, monospace); font-size: 0.8em; opacity: 0.8; }
 .gl-field { flex: 1 1 6rem; max-width: 12rem; }
 .gl-switch { flex: 0 0 auto; }
 /* Gives the switch's ripple room to expand within the widget's own box before it would otherwise

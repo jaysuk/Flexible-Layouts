@@ -415,6 +415,10 @@
 		"customColors": "Eigene Farben",
 		"customColorsHint": "Lege hier benannte Farben fest; sie erscheinen in jeder Farbauswahl für Widgets und Panels, sodass du eine Palette im ganzen Layout wiederverwenden kannst.",
 		"colorName": "Name",
+		"fontsTitle": "Schriftarten",
+		"fontsHint": "Ändert die Schrift der gesamten Oberfläche. Wähle eine aus oder tippe den Namen einer auf dem Gerät installierten Schrift ein; ein Gerät ohne sie verwendet die normale Schrift.",
+		"fontInterface": "Schrift der Oberfläche",
+		"fontMono": "Code-Schrift (Editor, Konsole, Anzeigen)",
 		"editHelp": "Das Dashboard-Design bearbeiten: Farben, obere Leiste und benannte eigene Farben."
 	},
 	"panelColors": {

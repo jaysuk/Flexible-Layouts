@@ -225,7 +225,7 @@ function close(): void {
 
 <style scoped>
 .can-line-diff {
-	font-family: monospace;
+	font-family: var(--fl-font-mono, monospace);
 	font-size: 0.8rem;
 	white-space: pre-wrap;
 	word-break: break-all;

@@ -118,7 +118,7 @@ function start(name: string): void {
 .fl-root { min-height: 0; }
 .fl-frozen { opacity: 0.5; pointer-events: none; }
 .fl-bar { display: flex; align-items: center; gap: 4px; padding: 0 2px 2px; }
-.fl-path { font-size: 0.7rem; opacity: 0.7; font-family: monospace; min-width: 0; }
+.fl-path { font-size: 0.7rem; opacity: 0.7; font-family: var(--fl-font-mono, monospace); min-width: 0; }
 .fl-grid { display: grid; gap: 4px; overflow-y: auto; min-height: 0; }
 .fl-btn { min-width: 0; }
 .fl-btn :deep(.v-btn__content) { overflow: hidden; text-overflow: ellipsis; }

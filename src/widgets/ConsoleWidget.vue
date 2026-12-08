@@ -54,7 +54,7 @@ const { cmd, recall, send } = useConsoleSend(() => disabledNow.value);
 <style scoped>
 .cn-root { min-height: 0; }
 .cn-frozen { opacity: 0.5; pointer-events: none; }
-.cn-log { min-height: 0; overflow-y: auto; font-family: monospace; font-size: 0.75em; }
+.cn-log { min-height: 0; overflow-y: auto; font-family: var(--fl-font-mono, monospace); font-size: 0.75em; }
 .cn-entry { margin-bottom: 4px; }
 /* Falls back to today's defaults (primary title, inherited/neutral message text) via the CSS var()
    fallback when no colour is set, so an existing widget with no custom colour looks unchanged. */

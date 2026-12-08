@@ -1564,6 +1564,10 @@ export interface LayoutDocument {
 		 * so a palette can be reused across the layout.
 		 */
 		customColors?: Array<{ name: string; value: string }>;
+		/** Font for the whole interface (a family name or CSS stack); unset = DWC's own. Works with `enabled` off. */
+		fontFamily?: string;
+		/** Font for code: the G-code editor, console and numeric read-outs. */
+		monoFontFamily?: string;
 	};
 	/** Keyed by route path (`/`, `/Console`, …) or a generated id for custom pages. */
 	pages: Record<string, PageLayout>;

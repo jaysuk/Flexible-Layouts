@@ -488,7 +488,7 @@ onBeforeUnmount(() => {
 .ta-grid { width: 100%; border-collapse: collapse; font-size: 0.8em; }
 .ta-grid th { text-align: left; font-weight: 600; opacity: 0.7; padding: 1px 4px; }
 .ta-grid td { padding: 1px 4px; border-top: 1px solid rgba(127, 127, 127, 0.2); }
-.ta-num { font-family: monospace; font-variant-numeric: tabular-nums; }
+.ta-num { font-family: var(--fl-font-mono, monospace); font-variant-numeric: tabular-nums; }
 .ta-ref { background: rgba(127, 127, 127, 0.08); }
 .ta-badge { margin-left: 4px; font-size: 0.75em; opacity: 0.6; }
 </style>

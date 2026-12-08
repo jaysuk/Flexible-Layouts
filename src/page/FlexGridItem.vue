@@ -498,7 +498,7 @@ onBeforeUnmount(() => {
 	overflow: auto;
 }
 .flex-widget-error-msg {
-	font-family: monospace;
+	font-family: var(--fl-font-mono, monospace);
 	font-size: 0.7rem;
 	max-height: 4.5em;
 	overflow: auto;

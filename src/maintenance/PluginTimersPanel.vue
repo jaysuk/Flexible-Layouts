@@ -78,5 +78,5 @@ async function onReset(name: string): Promise<void> {
 
 <style scoped>
 .mnt-detail-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 2px 0; font-size: 0.85em; }
-.mnt-timer-detail { margin-left: 24px; font-family: monospace; }
+.mnt-timer-detail { margin-left: 24px; font-family: var(--fl-font-mono, monospace); }
 </style>
