@@ -116,9 +116,9 @@ describe("UploadTargetMenu", () => {
 		const zip = new JSZip();
 		zip.file("PLA/load.g", "M104 S200");
 		zip.file("PLA/unload.g", "M104 S0");
-		const blob = await zip.generateAsync({ type: "uint8array" });
+		const bytes = await zip.generateAsync({ type: "arraybuffer" });
 		const w = mountInDwc(UploadTargetMenu, { props: { attach: true } });
-		await pickFiles(w, "filaments", [new File([blob], "filaments.zip")]);
+		await pickFiles(w, "filaments", [new File([bytes], "filaments.zip")]);
 		// JSZip reads the File through FileReader, which outlasts flushPromises
 		await vi.waitFor(() => expect(uploaded.length).toBe(2));
 		expect(notifications()).toEqual([]);

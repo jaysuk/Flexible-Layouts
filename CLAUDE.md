@@ -13,6 +13,12 @@ Vue 3 + Vuetify plugin for DuetWebControl (drag-and-drop layout customisation fo
   Bare `npm run typecheck` fails without `DWC_DIR` set. The check resolves `dwc-gcode-core` (and other shared packages) from
   **that checkout's** `node_modules`, not this repo's - a stale copy there (e.g. 1.31.0 while this repo needs 1.32.0) shows up as
   "has no exported member" errors in the stepper files that are not real; `npm install` in the DWC checkout first.
+- **On Windows, `verify-build`'s "Type check passed" checks nothing.** DWC's `scripts/build-plugin.js` spawns the `.bin/vue-tsc` shim without
+  a shell (no output) and writes the plugin's `include` globs with backslashes (no plugin files), so an error in a test file only shows up in
+  CI (it stopped the first v1.14.0 build). `npm run typecheck` passed the same line. To check as CI does: run the build with `DWC_KEEP_TMP=1`,
+  change the backslashes in `<DWC>/node_modules/.cache/dwc-plugin-typecheck/tsconfig.json` to `/`, then from the DWC checkout
+  `node node_modules/vue-tsc/bin/vue-tsc.js --noEmit --pretty false -p node_modules/.cache/dwc-plugin-typecheck/tsconfig.json` and read the
+  lines that name the plugin folder (DWC's own `ref`/`computed` errors there are noise).
 - **Testing against an unpublished `dwc-gcode-core`**: `npm pack` in the core repo, then
   `npm install --no-save "$(cygpath -w /tmp/dwc-gcode-core-X.Y.Z.tgz)"` here (a bash `/tmp` path is not a Windows path to npm), run `npm test`, and only
   after `npm publish` set the real `^X.Y.Z` in `package.json` and `npm install` so the lockfile resolves from the registry (poll `npm view
