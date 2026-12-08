@@ -236,6 +236,14 @@
 					  :label="$t('plugins.flexibleLayouts.mobileNav.toggle')" @update:model-value="onToggleStockMobileNav" />
 
 			<v-divider class="my-4" />
+			<div class="text-title-small mb-1">{{ $t("plugins.flexibleLayouts.uploadMenu.settingsTitle") }}</div>
+			<p class="text-body-small text-medium-emphasis mt-0 mb-2">
+				{{ $t("plugins.flexibleLayouts.uploadMenu.settingsHint") }}
+			</p>
+			<v-switch :model-value="uploadTargetMenu" color="primary" density="compact" hide-details
+					  :label="$t('plugins.flexibleLayouts.uploadMenu.settingsToggle')" @update:model-value="setUploadTargetMenu($event === true)" />
+
+			<v-divider class="my-4" />
 			<div class="text-title-small mb-1">{{ $t("plugins.flexibleLayouts.gcodeEditor.settingsTitle") }}</div>
 			<p class="text-body-small text-medium-emphasis mt-0 mb-2">
 				{{ $t("plugins.flexibleLayouts.gcodeEditor.settingsHint") }}
@@ -361,6 +369,7 @@ import { isExplorerReplaceEnabled, isNewGcodeEditorEnabled, setExplorerReplaceEn
 import { editorTabWidth, setEditorTabWidth } from "../model/editorIndentSettings";
 import { syncExplorerReplacement } from "../page/explorerReplacement";
 import { setStockMobileNav, stockMobileNav } from "../model/mobileNav";
+import { setUploadTargetMenu, uploadTargetMenu } from "../model/uploadMenu";
 import { hotkeysEnabled, hotkeysWhileEditing, setHotkeysEnabled, setHotkeysWhileEditing } from "../model/hotkeys";
 import SoundSettings from "./SoundSettings.vue";
 import { editMode } from "../model/editorState";

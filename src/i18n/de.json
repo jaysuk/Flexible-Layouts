@@ -1172,6 +1172,20 @@
 		"hint": "Verwende auf einem Bildschirm in Smartphone-Größe die eigene Navigation von DWC: Der Startbildschirm ist ein Raster aus Kacheln zu jeder Seite, mit einem Zurückpfeil statt des Seitenmenüs. Gilt nur für dieses Gerät. Das Bearbeiten nutzt weiterhin das Seitenmenü.",
 		"toggle": "DWC-Navigation auf Smartphones verwenden"
 	},
+	"uploadMenu": {
+		"settingsTitle": "Hochladen-Schaltfläche",
+		"settingsHint": "Gib der Hochladen-Schaltfläche in der oberen Leiste ein Menü mit Zielen statt des einzelnen „Hochladen & Starten“ von DWC: Auftrag starten, G-Code-Dateien, Makros, Filamente oder ein System-/Firmware-Update. Auftrag starten und Update installieren werden nicht angeboten, solange ein Auftrag läuft. Gilt nur für dieses Gerät.",
+		"settingsToggle": "Hochladen-Menü mit Zielen anzeigen",
+		"caption": "Hochladen",
+		"start": "G-Code-Auftrag hochladen & starten",
+		"gcodes": "G-Code-Dateien hochladen",
+		"macros": "Makros hochladen",
+		"filaments": "Filamente hochladen",
+		"firmware": "System / Firmware hochladen",
+		"notWhilePrinting": "Nicht verfügbar, solange ein Auftrag läuft",
+		"notStarted": "Die Datei wurde hochgeladen, aber inzwischen hat ein Auftrag begonnen, daher wurde sie nicht gestartet.",
+		"zipFailed": "{file} konnte nicht als ZIP-Archiv gelesen werden."
+	},
 	"display12864": {
 		"toggle": "12864-Display-Vorschau",
 		"toggleHelp": "Zeigt diese Menüdatei auf einem emulierten 12864-Display (ST7920) – pixelgenau wie in RepRapFirmware. Im neuen G-Code-Editor folgt sie deinen ungespeicherten Änderungen; im Standardeditor zeigt sie die gespeicherte Datei und aktualisiert sich beim Speichern.",

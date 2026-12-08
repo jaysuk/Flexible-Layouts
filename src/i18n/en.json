@@ -1172,6 +1172,20 @@
 		"hint": "On a phone-sized screen, use DWC's own navigation: the home screen is a grid of tiles to every page, with a back arrow instead of the side menu. Applies to this device only. Editing still uses the side menu.",
 		"toggle": "Use DWC-style navigation on phones"
 	},
+	"uploadMenu": {
+		"settingsTitle": "Upload button",
+		"settingsHint": "Give the top-bar upload button a menu of destinations instead of DWC's single Upload & Start: start a job, G-code files, macros, filaments or a system/firmware update. Starting a job and installing an update are not offered while a job is running. Applies to this device only.",
+		"settingsToggle": "Show an upload menu with destinations",
+		"caption": "Upload",
+		"start": "Upload & Start G-Code Job",
+		"gcodes": "Upload G-Code Files",
+		"macros": "Upload Macros",
+		"filaments": "Upload Filaments",
+		"firmware": "Upload System / Firmware",
+		"notWhilePrinting": "Not available while a job is running",
+		"notStarted": "The file was uploaded, but a job started in the meantime, so it was not started.",
+		"zipFailed": "{file} could not be read as a ZIP archive."
+	},
 	"display12864": {
 		"toggle": "12864 display preview",
 		"toggleHelp": "Show this menu file on an emulated 12864 (ST7920) display - pixel-accurate to RepRapFirmware. In the new G-code editor it follows your unsaved edits; in the standard editor it shows the saved file and refreshes when you save.",
