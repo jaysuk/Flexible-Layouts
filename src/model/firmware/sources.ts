@@ -40,15 +40,16 @@ export interface FirmwareSource {
 
 /**
  * Match a filename against the name a board asked for, allowing a version infix before the
- * extension - deliberately mirrors DWC's own `useFirmwareInstall.ts::matchesBoardBinary` byte for
- * byte (including its lack of regex-escaping on `wanted`, which is DWC's existing behaviour, not
- * an FL bug to "fix" here - diverging from it would risk a case where FL and DWC disagree on
- * whether a file matches).
+ * extension - deliberately mirrors DWC 3.7.1's `useFirmwareInstall.ts::matchesBoardBinary`: the whole
+ * basename has to match, not a part of it (its lack of regex-escaping on `wanted` is kept too - diverging
+ * would risk a case where FL and DWC disagree on whether a file matches). DWC 3.7.0 matched any substring;
+ * the stricter rule is used on every version.
  */
 export function matchesBoardFile(wanted: string, candidateName: string): boolean {
-	const binRegEx = new RegExp(wanted.replace(/\.bin$/, "(.*)\\.bin"), "i");
-	const uf2RegEx = new RegExp(wanted.replace(/\.uf2$/, "(.*)\\.uf2"), "i");
-	return binRegEx.test(candidateName) || uf2RegEx.test(candidateName);
+	const binRegEx = new RegExp("^" + wanted.replace(/\.bin$/, "(.*)\\.bin") + "$", "i");
+	const uf2RegEx = new RegExp("^" + wanted.replace(/\.uf2$/, "(.*)\\.uf2") + "$", "i");
+	const baseName = candidateName.slice(candidateName.lastIndexOf("/") + 1);
+	return binRegEx.test(baseName) || uf2RegEx.test(baseName);
 }
 
 export interface BoardFirmwareWant {

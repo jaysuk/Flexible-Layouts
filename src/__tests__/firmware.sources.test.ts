@@ -17,6 +17,11 @@ describe("matchesBoardFile", () => {
 	it("does not match a different board's file", () => {
 		expect(matchesBoardFile("Duet3Firmware_MB6HC.bin", "Duet3Firmware_SBC.bin")).toBe(false);
 	});
+	it("needs the whole name to match, as DWC 3.7.1 does", () => {
+		expect(matchesBoardFile("firmware.bin", "old-firmware.bin")).toBe(false);
+		expect(matchesBoardFile("firmware.bin", "firmware.bin.bak")).toBe(false);
+		expect(matchesBoardFile("firmware.bin", "folder/firmware-2.bin")).toBe(true);
+	});
 	it("matches .uf2 the same way as .bin", () => {
 		expect(matchesBoardFile("Duet3Firmware_SB2040MAX3.uf2", "Duet3Firmware_SB2040MAX3.uf2")).toBe(true);
 		expect(matchesBoardFile("Duet3Firmware_SB2040MAX3.uf2", "Duet3Firmware_SB2040MAX3-1.0.uf2")).toBe(true);
