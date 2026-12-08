@@ -236,6 +236,17 @@ Vue 3 + Vuetify plugin for DuetWebControl (drag-and-drop layout customisation fo
 - **Feed hold (RRF/DWC 3.7.1)**: `state.status` can be `"held"`, reported INSTEAD of processing/pausing/paused while motion is held (and for a hold on a jog or macro with no job). It is in `util/printLock.ts`'s `PRINTING_STATUSES` (DWC's `isPrinting` has it; `dwc-config-backup-core` has its own copy), in the four "busy" status lists (CAN address, firmware update, surfacing, XYZ probe), in the sound cue's pause edge (from a running status only - a held jog or a release is silent) and the progress colour. A hold that stops a move DWC sent freezes DWC's own channel and `uiStore.uiFrozen` goes true; DWC 3.7.1 splits that into `uiDisconnected` / `uiFrozenByHold`, and only an `urgent` code (M24, M25.1, M25.1 S1, M112, M108 - exactly what `GCodeInput.cpp` scans for) may still be sent, so `CommandButtonWidget` asks `util/urgentCode.ts`'s `isFrozenFor` (falls back to `uiFrozen` on a DWC without `uiDisconnected`). Any new widget that sends a code and disables on `uiFrozen` has the same blind spot. Not run on a real board.
 - **Access levels are one table** (`model/access.ts`): `WIDGET_REQUIRES` / `PANEL_REQUIRES` (what a widget or stock panel needs beyond `interact`), `ROUTE_REQUIRES` (pages; a router guard in `FlexShell.vue` and the nav both read it) and `fallbackRequirement`. `rawCode` (typing G-code) is as powerful as file management, so the Operator only gets it when the Admin allows it. `MacroList`/`JobFileList` are swapped for run-only FL widgets rather than locked. `test/accessAudit.test.ts` fails on a registered widget or panel that is not classified: a new widget that sends free text, writes files or changes config/layout needs a line in the table. See `docs/access-levels-design.md` §10.
 - **Generated machine files use spaces.** Everything FL writes to the board (maintenance macros, the unattended script) goes through `util/macroText.ts`'s `spaceIndent`; `test/generatedTextNoTabs.test.ts` fails on a tab. Editing a macro generator changes the macro version only when its behaviour changes (v12 was indentation only).
+- **RRF 3.7.1** (core >= 1.41.0) added no G-code. It changed two things files can see, both reported by core's change events: an object-model
+  array of objects or arrays can no longer be assigned to a variable (FL's generated macros only assign single values - keep it that way), and
+  `move.motionSystems[].userPosition` reports a different value. `model/firmware/sources.ts`'s `matchesBoardFile` follows DWC 3.7.1 (whole basename).
+- **Editor completion** is the editor package's (`gcodeCompletion` + `expressionCompletion`, editor >= 0.17.0): `GcodeCmEditor` only passes
+  `getObjectModel` (machine globals, object-model paths) and `getFirmwareVersion` (hides commands the board does not have). Fix list behaviour there.
+- **Global font override** (`model/fontOverride.ts`, `doc.theme.fontFamily`/`monoFontFamily`): sets Vuetify's `--v-font-body`/`--v-font-heading` and
+  `--fl-font-mono`, independent of the custom-theme switch. New code-like text uses `var(--fl-font-mono, monospace)`, not bare `monospace`. DWC's
+  Monaco editor and canvas charts do not follow it.
+- **Upload menu** (`model/uploadMenu.ts`, `widgets/UploadTargetMenu.vue`): an opt-in, per-device replacement for DWC's Upload & Start inside
+  `uploadButton` (which needs `manageFiles`, so it covers every destination). Start and firmware are refused while printing, checked at the
+  menu, after the file dialog and again after the upload.
 - **Gate by firmware version only what the FIRMWARE does differently.** RRF/DWC 3.7.1 behaviour (`M25.1`, the files-menu cut) is selected by the board's reported version in core; a bug in FL itself is fixed for every version, ungated.
 - **Starter layouts are a registry** (`model/starterLayouts.ts`): one entry per page, built from `createDefaultWidget` so schema
   changes flow in; always a NEW page (optionally its own profile), never a change to an existing one. `test/starterLayouts.test.ts`
@@ -265,6 +276,12 @@ Vue 3 + Vuetify plugin for DuetWebControl (drag-and-drop layout customisation fo
 - `test/widgets.smoke.test.ts` mounts every registered widget with its default config — a broken
   template/setup on any widget fails immediately, so it's a cheap regression net for any registry
   change.
+- `@vue/test-utils` 2.6: mount props are no longer deeply reactive (pass `reactive(widget)` when a widget mutates itself), nothing emitted during
+  `unmount()` is recorded (pass an `onX` listener), and a Vuetify 4.3 `v-alert` sits in a transition, so asserting its `role` needs
+  `global: { stubs: { transition: false } }`.
+- **A live check in real DWC** is possible: copy `src/` + `plugin.json` into a scratch DWC's `src/plugins/FlexibleLayouts`, `npm run dev`, and shim the
+  `DuetWebControl/components` import there (only the plugin build rewrites it). The kit's mock Duet needs a proxy that 404s `/machine`, drops
+  `isEmulated` from `rr_connect` and fills the object-model keys it omits, or DWC will not stay connected.
 - Pointer-drag interactions (native `pointerdown`/`pointermove`/`pointerup`) ARE tested in this repo
   by dispatching real `PointerEvent`s and stubbing `element.setPointerCapture = () => {}` (happy-dom
   doesn't implement it) — see `src/__tests__/hotspotRegionEditor.test.ts`.

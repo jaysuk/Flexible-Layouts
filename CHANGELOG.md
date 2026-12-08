@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.14.0 - 2026-12-08
+
+This release adds **support for RepRapFirmware / DuetWebControl 3.7.1**, **autocomplete for variables and globals** in the G-code editor, a **global font override** and an optional **upload menu**. It still works with 3.7.0 and 3.7.1-rc.1.
+
+### ✨ New
+
+- **Autocomplete while you write.** The new G-code editor suggests your declared `var`s, globals (from the file and from the connected machine), `param.`, object-model paths, functions and keywords. Commands and parameters your firmware does not have are not offered.
+- **Global font override.** Theme & colours has an interface font and a code font (editor, console, read-outs). DWC's own Monaco editor and the charts do not follow them.
+- **Upload menu** (off by default, per device). The upload button can offer destinations: start a job, G-code files, macros, filaments, or a system/firmware update. Starting a job and installing an update are refused while a job is running.
+- **RRF 3.7.1 in the firmware-change report.** It flags the two changes your files can see: assigning an object-model array such as `move.axes` to a variable is now an error, and `move.motionSystems[].userPosition` reports a different value.
+
+### 🐛 Fixed
+
+- **Parameter suggestions** no longer draw a second box over the list, and the highlighted entry is clearly marked.
+- **F4 search** now finds the machine's global variables.
+- **Firmware files** must match a board's file name as a whole, as DWC 3.7.1 does, so a file that only contains the name is no longer picked up.
+
 ## 1.13.0 - 2026-11-30
 
 This release makes **user access levels actually lock things down**, adds a **button-pad jog layout** and a **second Y axis on the chart**, and gets Flexible Layouts ready for **RepRapFirmware / DuetWebControl 3.7.1** (feed hold) while staying fully compatible with 3.7.0.
