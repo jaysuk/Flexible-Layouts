@@ -493,11 +493,13 @@ export type Widget =
 		camWidth?: number;
 	}
 	| {
-		/** Button grid built from the .g files in a macros folder. */
+		/** Button grid built from the files in a macros folder; sub-folders can be browsed into. */
 		type: "macros";
 		folder?: string;
 		columns?: number;
 		color?: string;
+		/** Ask before running a macro. Off unless set. */
+		confirm?: boolean;
 	}
 	| {
 		/** Shows the reply log; optionally a command box too (default on) - showInput:false is what

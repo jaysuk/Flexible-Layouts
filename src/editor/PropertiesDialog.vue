@@ -793,6 +793,7 @@
 						<v-col cols="6"><v-text-field persistent-placeholder v-model.number="draft.columns" type="number" :min="1" density="compact" variant="outlined" hide-details :label="$t('plugins.flexibleLayouts.macros.columns')" /></v-col>
 						<v-col cols="6"><ColorSelect v-model="draft.color" density="compact" variant="outlined" hide-details :label="$t('plugins.flexibleLayouts.properties.color')" /></v-col>
 					</v-row>
+					<v-switch v-model="draft.confirm" color="primary" density="compact" hide-details class="mt-1" :label="$t('plugins.flexibleLayouts.macros.confirm')" />
 				</template>
 
 				<!-- Mini console -->

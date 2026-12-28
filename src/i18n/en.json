@@ -760,7 +760,9 @@
 		"folder": "Macros folder",
 		"columns": "Columns",
 		"loading": "Loading…",
-		"none": "No macros found in this folder."
+		"none": "No macros found in this folder.",
+		"confirm": "Confirm before running",
+		"confirmTitle": "Run this macro?"
 	},
 	"console": {
 		"placeholder": "Send code…",

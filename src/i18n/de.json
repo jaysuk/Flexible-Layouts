@@ -760,7 +760,9 @@
 		"folder": "Makro-Ordner",
 		"columns": "Spalten",
 		"loading": "Lade…",
-		"none": "In diesem Ordner wurden keine Makros gefunden."
+		"none": "In diesem Ordner wurden keine Makros gefunden.",
+		"confirm": "Vor dem Ausführen bestätigen",
+		"confirmTitle": "Dieses Makro ausführen?"
 	},
 	"console": {
 		"placeholder": "Code senden…",
