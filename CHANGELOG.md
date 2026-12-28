@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.15.0 - 2026-12-28
+
+The **Macros widget** can now browse sub-folders and ask before it runs a macro.
+
+### ✨ New
+
+- **Sub-folders in the Macros widget.** They show as buttons ahead of the macros, with an up arrow and the current path once you are inside one. Existing widgets gain them automatically, including the run-only macro buttons restricted users see.
+- **Confirm before running** (off by default). A new switch in the Macros widget properties: a tap shows the macro path with OK and Cancel before anything is sent.
+
+### 🐛 Fixed
+
+- **Macros with an apostrophe in their name** (such as `Bob's preheat`) are now run correctly from the Macros widget.
+
 ## 1.14.1 - 2026-12-08
 
 This release adds **support for RepRapFirmware / DuetWebControl 3.7.1**, **autocomplete for variables and globals** in the G-code editor, a **global font override** and an optional **upload menu**. It still works with 3.7.0 and 3.7.1-rc.1.
