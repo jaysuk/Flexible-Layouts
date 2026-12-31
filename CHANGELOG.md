@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.16.0 - 2026-12-31
+
+**Command buttons** can repeat while held, and the **Macros widget** gets options for touchscreens.
+
+### ✨ New
+
+- **Hold to repeat** (off by default). A Command button can send its G-code 1, 2 or 3 times a second while held. Repeating starts after half a second, waits for each reply, and stops on release, slide-off, print lock, disconnect or an error. Not offered for buttons that ask for confirmation.
+- **Bigger macro buttons.** The Macros widget has Row height and Text size settings.
+- **Hide .bak files** in the Macros widget.
+- **Running macros show a spinner** and cannot be started again until they finish.
+
 ## 1.15.0 - 2026-12-28
 
 The **Macros widget** can now browse sub-folders and ask before it runs a macro.
