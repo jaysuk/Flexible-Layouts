@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.17.0 - 2026-12-31
+
+The **replacement Explorer and G-code editor** now do what DWC 3.7.1's own file page and editor do.
+
+### ✨ New
+
+- **In the editor:** a minimap, hover help for commands, parameters, functions, variables and object-model paths, parameter hints while you type, and bracket colouring. Each follows DWC's own editor settings, so the minimap is on unless you switch it off there.
+- **In the editor:** a clickable folder path, DWC's font size, word wrap, line number, whitespace and quick-suggestion settings, load and save progress, and dropping a file onto the text to insert or replace it.
+- **In the Explorer:** other volumes, job thumbnails, a badge for unsaved files, folder names on tabs, middle-click to close, drag to reorder tabs, and dragging files onto a folder tab to move them.
+
+### 🐛 Fixed
+
+- **Clicking a macro or print file** now asks before running or starting it instead of opening the editor.
+- **Run macro** and **Simulate** in the right-click menu did nothing.
+- **Saving `config.g`** (or `board.txt` on non-Duet boards) now offers to reset the board.
+- **Firmware files** uploaded from the Explorer now go through DWC's install steps.
+- **Open tabs** now follow renames, moves and deletes.
+
 ## 1.16.0 - 2026-12-31
 
 **Command buttons** can repeat while held, and the **Macros widget** gets options for touchscreens.

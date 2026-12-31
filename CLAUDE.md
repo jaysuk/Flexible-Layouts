@@ -24,6 +24,9 @@ Vue 3 + Vuetify plugin for DuetWebControl (drag-and-drop layout customisation fo
   after `npm publish` set the real `^X.Y.Z` in `package.json` and `npm install` so the lockfile resolves from the registry (poll `npm view
   dwc-gcode-core@X.Y.Z version --prefer-online` first). A full run takes a few minutes and prints a stream of happy-dom `AbortError` stack traces
   at teardown that are noise; read the `Test Files`/`Tests` summary line.
+- **Plain `npm run typecheck` checks nothing on Windows either** (2026-12-31: it passed a planted `const x: number = "no"` in an SFC). Use the
+  `DWC_KEEP_TMP=1` recipe above; run `vue-tsc` with `node --max-old-space-size=12288` (4 GB runs out), and ignore errors under `src/plugins/_typecheck_*`
+  in the DWC checkout, which are leftovers of earlier runs.
 - **Build verification**: `DWC_DIR=<path> npm run verify-build` — produces `FlexibleLayouts-<ver>.zip`
   (the installable plugin package) **and** `FlexibleLayouts-<ver>-srcmap.zip` (debug sourcemaps, held
   back from the main archive) in the repo root. Both are gitignored (`*.zip`) — safe to leave, or
@@ -122,6 +125,14 @@ Vue 3 + Vuetify plugin for DuetWebControl (drag-and-drop layout customisation fo
   per-pane containers; `explorerSplit.test.ts` fails if you do. `session.activeTab` is the FOCUSED pane's showing tab (what the URL
   follows); write it only through `activateTab`. An editor is mounted while its pane is showing it or it is dirty, so two files
   mean two live editors. The URL is path-based, so a deep link to a file open in the other pane focuses it.
+- **Explorer parity with DWC's page and Monaco** (checked against 3.7.1, `src/__tests__/explorerParity.test.ts`). The file list is DWC's
+  own `FileList`, so what it lacks is whatever `ExplorerPanel` fails to pass or handle: per-volume root and picker, `firmware-aware`,
+  run/start/simulate prompts, thumbnails (`model/explorerThumbnails.ts`, since DWC's composable is not importable), the config reset
+  prompt, rename/delete following (`model/explorerFileEvents.ts`), the nav badge. `GcodeCmEditor` honours DWC's font size, word wrap,
+  line numbers, whitespace and quick-suggestion settings. Minimap, hover docs, parameter hints and bracket colouring are the editor package's (>= 0.18.0), switched by DWC's
+  `minimap`, `hover`, `parameterHints` and `bracketPairColorization` settings. DWC's `inlineSuggest` needs nothing: no provider is registered for G-code.
+  Tabs are still converted by FL's own tab width, not DWC's replace-tabs setting.
+  When DWC is bumped, re-diff `pages/Explorer`, `FileList.vue` and `MonacoEditor.vue`.
 - **Explorer state outlives the panel** (`model/explorerSession.ts`). Neither a plugin route (`registerRoute` takes only
   `pageFill`/`scrollToBottom`, so no `meta.keepAlive`) nor an overridden page (renders through `RouteOverrideDispatcher`,
   which hides the component name from `keep-alive`; `DwcRouterView` also reads its include list once at setup) can be

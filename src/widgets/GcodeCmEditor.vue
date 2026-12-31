@@ -2,6 +2,13 @@
 .gcode-cm-editor {
 	min-height: 0;
 }
+.gcode-cm-editor-path a {
+	color: inherit;
+	cursor: pointer;
+}
+.gcode-cm-editor-path a:hover {
+	text-decoration: underline;
+}
 /* Basis 0 (not the content height, which for a big file is huge) so the stepper panel above is the one
    that gives way when space runs short, and a floor of about six lines so the file being simulated
    never disappears behind it. */
@@ -16,12 +23,18 @@
 .gcode-cm-editor-host :deep(.cm-scroller) {
 	overflow: auto;
 	font-family: var(--fl-font-mono, ui-monospace, "Cascadia Code", Menlo, Consolas, monospace);
-	font-size: 0.8125rem;
+	font-size: var(--fl-editor-font-size, 0.8125rem);
 }
 </style>
 
 <template>
-	<div class="d-flex flex-column fill-height gcode-cm-editor">
+	<div class="d-flex flex-column fill-height gcode-cm-editor" @dragover.capture="onDragOver" @drop.capture="onDrop">
+		<div class="gcode-cm-editor-path flex-shrink-0 px-3 pt-1 text-body-2 text-truncate">
+			<template v-for="segment in pathSegments" :key="segment.directory">
+				<a tabindex="0" role="link" @click="emit('open-directory', segment.directory)"
+				   @keydown.enter="emit('open-directory', segment.directory)">{{ segment.label }}</a>{{ segment.separator }}</template>{{ basename(filename) }}
+			<span v-if="dirty" class="text-warning">*</span>
+		</div>
 		<v-toolbar density="compact" color="surface" class="flex-shrink-0">
 			<v-btn :loading="saving" :disabled="!dirty || loading" icon="mdi-content-save-outline"
 				   :title="$t('plugins.flexibleLayouts.gcodeEditor.save')" @click="save" />
@@ -53,7 +66,7 @@
 		<v-alert v-if="loadError !== null" type="error" variant="tonal" density="compact" class="ma-2">
 			{{ loadError }}
 		</v-alert>
-		<v-progress-linear v-if="loading" indeterminate />
+		<v-progress-linear v-if="loading || saving" :indeterminate="progress === null" :model-value="progress ?? 0" />
 		<GcodeStepperPanel v-if="stepperOpen && !loading" :current-step="stepperStep" :total-steps="stepperTotalSteps"
 							:line="stepperDisplayLine" :view="stepperView" :status="stepperStatus" :pending-path="stepperPendingPath"
 							:message-box-prompt="stepperMessageBoxPrompt" :error-message="stepperErrorMessage" :error-simulated="stepperErrorSimulated"
@@ -63,7 +76,21 @@
 								@duplicate-scenario="duplicateActiveScenario" @rename-scenario="renameActiveScenario" @delete-scenario="deleteActiveScenario" @resolve-path="resolveSimulatedPath"
 							@resolve-message-box="resolveMessageBoxPrompt" @remove-message-box-answer="removeMessageBoxAnswer"
 							@reset-message-box-answers="resetMessageBoxAnswers" />
-		<div ref="hostEl" class="flex-grow-1 gcode-cm-editor-host"></div>
+		<div ref="hostEl" class="flex-grow-1 gcode-cm-editor-host" :style="fontStyle"></div>
+		<v-dialog :model-value="dropped !== null" max-width="500" :attach="attach" @update:model-value="dropped = null">
+			<v-card v-if="dropped">
+				<v-card-title>{{ $t("dialog.editorDrop.title") }}</v-card-title>
+				<v-card-text>{{ $t("dialog.editorDrop.prompt", [dropped.name]) }}</v-card-text>
+				<v-card-actions>
+					<v-spacer />
+					<v-btn variant="text" @click="dropped = null">{{ $t("generic.cancel") }}</v-btn>
+					<v-btn variant="text" data-drop-insert @click="applyDrop('insert')">{{ $t("dialog.editorDrop.insert") }}</v-btn>
+					<v-btn variant="text" color="primary" data-drop-overwrite @click="applyDrop('overwrite')">
+						{{ $t("dialog.editorDrop.overwrite") }}
+					</v-btn>
+				</v-card-actions>
+			</v-card>
+		</v-dialog>
 		<EditorColorSettingsDialog v-model="colorSettingsOpen" />
 		<AsciiArtDialog v-model="asciiArtOpen" @insert="insertBanner" />
 	</div>
@@ -107,6 +134,7 @@ import { computed, onBeforeUnmount, onUnmounted, ref, shallowRef, watch } from "
 import { DisconnectedError } from "@duet3d/connectors";
 import { forceLinting, lintGutter } from "@codemirror/lint";
 import { EditorView, lineNumbers } from "@codemirror/view";
+import { autocompletion } from "@codemirror/autocomplete";
 import type { MessageBoxAnswer, MessageBoxPrompt } from "dwc-gcode-core";
 import type { ExecutionIndex } from "dwc-gcode-core/stepper/executionIndex";
 import { messageBoxKey } from "dwc-gcode-core/stepper/messageBoxAnswers";
@@ -122,13 +150,13 @@ import {
 } from "dwc-gcode-core/stepper/scenarioSet";
 import {
 	alignLineComments, boardTxtCompletion, boardTxtLanguage, boardTxtLiveLinter, buildDocFromString, canAutoCheck, checkDocument, codeAtCursor, convertTabsToSpaces,
-	createEditorInstance, createIndentationController, createThemeController, createWhitespaceController, gcodeCompletion, gcodeCurrentLine, gcodeImpactCheck, gcodeLanguage, gcodeLintUi, gcodeLiveCheck,
-	gcodeViewStatePersistence, insertAsciiArt, refreshImpactCheck,
+	createEditorInstance, createIndentationController, createThemeController, createWhitespaceController, gcodeBracketColors, gcodeCompletion, gcodeCurrentLine, gcodeHover, gcodeMinimap, gcodeParameterHints, gcodeImpactCheck, gcodeLanguage, gcodeLintUi, gcodeLiveCheck,
+	gcodeViewStatePersistence, gcodeLineWrapping, insertAsciiArt, refreshImpactCheck,
 	gcodeQuickSearchKeymap, gcodeSearch, gcodeShortcutsHelp, isInsideExpression, menuLanguage, menuLiveLinter, openExpressionQuickSearch,
 	openGcodeQuickSearch, openSearchPanel, openShortcutsHelp, saveKeymap, setCurrentLine, type EditorInstance,
 	type IndentationController, type ThemeController, type WhitespaceController,
 } from "dwc-gcode-editor";
-import type { Text } from "@codemirror/state";
+import { Compartment, type Text } from "@codemirror/state";
 import { withoutCodeComment } from "../model/gcode/stripCodeComments";
 
 import { useMachineStore } from "@/stores/machine";
@@ -180,15 +208,102 @@ const props = defineProps<{
 	/** Unsaved text from an earlier instance for this file (see `stash`): the editor loads the file as usual,
 	 *  then puts this over it, dirty - so Ctrl+Z still gets back to what is on the card. */
 	draft?: string;
+	/** Passed to the drop dialog, for tests (Vuetify teleports dialogs out of a wrapper's sight). */
+	attach?: boolean | string;
 }>();
 // `stash` fires as the editor is torn down with unsaved edits, carrying them, so a host that remounts it (the
 // Explorer coming back after a trip to another page) can hand them back as `draft`.
-const emit = defineEmits<{ dirty: [boolean]; saved: [string]; "live-text": [string]; stash: [string] }>();
+const emit = defineEmits<{
+	dirty: [boolean]; saved: [string]; "live-text": [string]; stash: [string]; "open-directory": [string]; loaded: [];
+}>();
 
 const machineStore = useMachineStore();
 const uiStore = useUiStore();
 // Narrow cast, matching this repo's own convention elsewhere - this component only reads one field.
-const settingsStore = useSettingsStore() as unknown as { darkTheme: boolean };
+const settingsStore = useSettingsStore() as unknown as {
+	darkTheme: boolean;
+	/** DWC's Settings > Editor. Optional: only the preferences this editor can honour are read. */
+	editor?: {
+			fontSize?: number; wordWrap?: string; lineNumbers?: boolean; renderWhitespace?: boolean; quickSuggestions?: boolean;
+			minimap?: boolean; hover?: boolean; parameterHints?: boolean; bracketPairColorization?: boolean;
+		};
+};
+
+const firmwareVersion = () => (machineStore.model as { boards?: Array<{ firmwareVersion?: string }> }).boards?.[0]?.firmwareVersion || undefined;
+// In CNC mode `( ... )` is a comment, so those brackets are not coloured.
+const isCncMode = () => (machineStore.model as { state?: { machineMode?: string } }).state?.machineMode === "CNC";
+
+// DWC's editor preferences, applied live. Everything but word wrap is on unless switched off, as DWC's own defaults are.
+// Hover documentation and parameter hints are about G-code, so menu files and board.txt do not get them.
+const preferences = () => {
+	const prefs = settingsStore.editor;
+	const gcode = !isMenuFile(props.filename) && !isBoardFile(props.filename);
+	return [
+		prefs?.lineNumbers === false ? [] : lineNumbers(),
+		(prefs?.wordWrap ?? "off") === "off" ? [] : gcodeLineWrapping,
+		prefs?.quickSuggestions === false ? autocompletion({ activateOnTyping: false }) : [],
+		prefs?.minimap === false ? [] : gcodeMinimap(),
+		prefs?.bracketPairColorization === false || isMenuFile(props.filename) ? [] : gcodeBracketColors({ cncComments: isCncMode }),
+		gcode && prefs?.hover !== false ? gcodeHover({ getObjectModel: () => machineStore.model, getFirmwareVersion: firmwareVersion }) : [],
+		gcode && prefs?.parameterHints !== false ? gcodeParameterHints({ getFirmwareVersion: firmwareVersion }) : [],
+	];
+};
+const preferenceCompartment = new Compartment();
+const showWhitespace = () => editorShowWhitespace.value || settingsStore.editor?.renderWhitespace === true;
+const fontStyle = computed(() => settingsStore.editor?.fontSize ? { "--fl-editor-font-size": `${settingsStore.editor.fontSize}px` } : {});
+
+// The folders of the file's path, each a link that opens it; volume 0 shows as a bare leading slash, as in DWC.
+const pathSegments = computed(() => {
+	const match = /^(\d+):\/?(.*)$/.exec(props.filename);
+	const volume = match ? match[1] : "0";
+	const parts = (match ? match[2] : props.filename).split("/").filter(Boolean).slice(0, -1);
+	let directory = `${volume}:/`;
+	const segments = [{ label: volume === "0" ? "/" : directory, directory, separator: "" }];
+	for (const part of parts) {
+		directory = `${directory.replace(/\/+$/, "")}/${part}`;
+		segments.push({ label: part, directory, separator: "/" });
+	}
+	return segments;
+});
+
+/** 0-100 while a download or upload reports its size, else null (an indeterminate bar). */
+const progress = ref<number | null>(null);
+function onProgress(loaded: number, total: number): void {
+	progress.value = total > 0 ? Math.min(100, (loaded / total) * 100) : null;
+}
+
+// A file dropped from the computer either replaces the text or goes in at the cursor, as in DWC's editor.
+const dropped = ref<{ name: string; text: string } | null>(null);
+function onDragOver(event: DragEvent): void {
+	if (!Array.from(event.dataTransfer?.types ?? []).includes("Files")) return;
+	event.preventDefault();
+	event.stopPropagation();
+}
+async function onDrop(event: DragEvent): Promise<void> {
+	const file = event.dataTransfer?.files[0];
+	if (!file) return;
+	event.preventDefault();
+	event.stopPropagation();
+	if (editorInstance.value === null) return;
+	try {
+		dropped.value = { name: file.name, text: await file.text() };
+	} catch (e) {
+		uiStore.makeNotification(LogLevel.error, i18n.global.t("dialog.editorDrop.title"), (e as Error)?.message ?? String(e));
+		return;
+	}
+	if (file.size === 0) applyDrop("overwrite"); // nothing to insert, so nothing to ask
+}
+function applyDrop(mode: "overwrite" | "insert"): void {
+	const instance = editorInstance.value;
+	const file = dropped.value;
+	dropped.value = null;
+	if (instance === null || file === null) return;
+	const view = instance.view;
+	view.dispatch(mode === "insert"
+		? view.state.replaceSelection(file.text)
+		: { changes: { from: 0, to: view.state.doc.length, insert: file.text } });
+	view.focus();
+}
 
 // This component is mounted fresh per filename (see ExplorerPanel.vue's tab-per-file model), so a plain
 // const is right: what kind of file this is never changes for the life of the instance.
@@ -341,7 +456,7 @@ const SHORTCUTS_HIDDEN = isMenu ? ["quickSearch", "completion", "blockComment"] 
 
 function editorExtensions(theme: ThemeController, indentation: IndentationController, whitespace: WhitespaceController) {
 	return [
-		lineNumbers(),
+		preferenceCompartment.of(preferences()),
 		isMenu ? menuLanguage : isBoard ? boardTxtLanguage : gcodeLanguage,
 		theme.extension,
 		// The Tab key inserts this many spaces, existing tabs are drawn this wide, and save converts them.
@@ -350,7 +465,7 @@ function editorExtensions(theme: ThemeController, indentation: IndentationContro
 		// Globals come from the connected machine; commands and letters its firmware does not have are not offered.
 		...(isGcode ? [gcodeCompletion({
 			getObjectModel: () => machineStore.model,
-			getFirmwareVersion: () => (machineStore.model as { boards?: Array<{ firmwareVersion?: string }> }).boards?.[0]?.firmwareVersion || undefined,
+			getFirmwareVersion: firmwareVersion,
 		})] : isBoard ? [boardTxtCompletion()] : []),
 		gcodeLintUi(),
 		lintGutter(),
@@ -534,9 +649,15 @@ function resetMessageBoxAnswers(): void {
 async function load(): Promise<void> {
 	loading.value = true;
 	loadError.value = null;
+	progress.value = null;
 	try {
+		// The store's own message for this is internal wording; DWC's editor shows this one.
+		if (props.initialContent === undefined && (machineStore as { isConnected?: boolean }).isConnected === false) {
+			loadError.value = i18n.global.t("dialog.fileEdit.loadDisconnected");
+			return;
+		}
 		const content = props.initialContent ?? await machineStore.download(
-			{ filename: props.filename, type: "text" }, false, false, false, false,
+			{ filename: props.filename, type: "text" }, false, false, false, false, onProgress,
 		) as string;
 		const doc = await buildDocFromString(content);
 		const draftDoc = props.draft !== undefined && props.draft !== content ? await buildDocFromString(props.draft) : null;
@@ -547,7 +668,7 @@ async function load(): Promise<void> {
 		if (hostEl.value === null) return;
 		themeController = createThemeController(settingsStore.darkTheme);
 		indentationController = createIndentationController(editorTabWidth.value);
-		whitespaceController = createWhitespaceController(editorShowWhitespace.value);
+		whitespaceController = createWhitespaceController(showWhitespace());
 		originalDoc = doc;
 		editorInstance.value = createEditorInstance({
 			doc, parent: hostEl.value, extensions: editorExtensions(themeController, indentationController, whitespaceController),
@@ -570,6 +691,7 @@ async function load(): Promise<void> {
 			rebuildExecutionIndex();
 			checkOnLoad(editorInstance.value);
 		}
+		emit("loaded");
 	} catch (e) {
 		loadError.value = i18n.global.t("plugins.flexibleLayouts.gcodeEditor.loadFailed", {
 			name: basename(props.filename), error: (e as Error)?.message ?? String(e),
@@ -591,7 +713,8 @@ async function save(): Promise<boolean> {
 		// step), and that is what is uploaded. Before flush, so the flushed document is the converted one.
 		convertTabsToSpaces(instance.view, editorTabWidth.value);
 		const saved = instance.flush();
-		await machineStore.upload({ filename: props.filename, content: new Blob([saved.toString()]) }, false, false, false, false);
+		progress.value = null;
+		await machineStore.upload({ filename: props.filename, content: new Blob([saved.toString()]) }, false, false, false, false, onProgress);
 		originalDoc = saved; // Revert now means "back to what is on the card", not "back to before the first save"
 		setDirty(false);
 		if (isMenu) void loadMenuSiblings();
@@ -770,9 +893,16 @@ watch(editorTabWidth, (width) => {
 	const instance = editorInstance.value;
 	if (instance !== null && indentationController !== null) indentationController.setTabWidth(instance.view, width);
 });
-watch(editorShowWhitespace, (shown) => {
+watch(showWhitespace, (shown) => {
 	const instance = editorInstance.value;
 	if (instance !== null && whitespaceController !== null) whitespaceController.setShown(instance.view, shown);
+});
+watch(() => JSON.stringify(settingsStore.editor ?? null), () => {
+	editorInstance.value?.view.dispatch({ effects: preferenceCompartment.reconfigure(preferences()) });
+});
+// A file that could not be loaded while disconnected is tried again when the machine comes back.
+watch(() => (machineStore as { isConnected?: boolean }).isConnected, (connected) => {
+	if (connected && loadError.value !== null) void load();
 });
 
 // Live, site-wide colour updates: a Save from ANY open tab's settings dialog (this instance's own, or

@@ -37,6 +37,10 @@ export interface ExplorerTab {
 	 * tab so the edits come back with it. Only the new editor can do this (DWC's Monaco exposes no text).
 	 */
 	draft?: string;
+	/** Set when a file is renamed with unsaved edits: the editor holding them, so the new name can't swap it for the other. */
+	newEditor?: boolean;
+	/** A saved config file that still wants the reset prompt, shown when its tab is closed. */
+	resetPromptDue?: boolean;
 }
 
 export interface ExplorerSession {
@@ -101,6 +105,11 @@ export function explorerSession(key: string | null): ExplorerSession {
 /** A panel with a private (unkeyed) session is going away; a keyed session is kept and this does nothing. */
 export function releaseExplorerSession(session: ExplorerSession): void {
 	privateSessions.delete(session);
+}
+
+/** Every session there is, remembered or private. */
+export function allExplorerSessions(): Array<ExplorerSession> {
+	return [...sessions.values(), ...privateSessions];
 }
 
 /** Forget every session (tests, and anything that swaps the whole document). */
