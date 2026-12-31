@@ -44,6 +44,8 @@ export type Widget =
 		confirm?: boolean;
 		/** Ignore repeat presses within this many milliseconds (anti-double-tap). 0/undefined = off. */
 		debounceMs?: number;
+		/** While held, send `code` again this many times a second (action "gcode" without confirm). 0/undefined = off. */
+		repeatPerSec?: number;
 		/** What the button does. Defaults to sending `code` as G-code. */
 		action?: "gcode" | "http" | "url";
 		/** Target URL for action "http" (GET) or "url" (open in new tab). */
@@ -500,6 +502,12 @@ export type Widget =
 		color?: string;
 		/** Ask before running a macro. Off unless set. */
 		confirm?: boolean;
+		/** Minimum button height in px, for touchscreens. Unset = the normal small button. */
+		rowHeight?: number;
+		/** Button text size in px. Unset = the normal size. */
+		textSize?: number;
+		/** Leave out files ending in .bak. */
+		hideBak?: boolean;
 	}
 	| {
 		/** Shows the reply log; optionally a command box too (default on) - showInput:false is what

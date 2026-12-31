@@ -284,6 +284,10 @@
 		"widgetType": "Widget-Typ",
 		"debounce": "Entprellen (schnelle Wiederholungen ignorieren)",
 		"debounceHint": "Wiederholtes Drücken innerhalb dieser Anzahl Millisekunden ignorieren. 0 = aus.",
+		"repeat": "Beim Halten wiederholen",
+		"repeatHint": "Beginnt nach einer halben Sekunde. Ein kürzeres Antippen sendet einmal.",
+		"repeatOff": "Aus",
+		"repeatRate": "{n} pro Sekunde",
 		"geometryHelp": "Wo dieses Panel im Raster sitzt und wie groß es ist, in Rasterzellen. X/Y ist die obere linke Ecke; B/H sind Breite und Höhe.",
 		"geomX": "Spalte der linken Kante des Panels (0 = ganz links).",
 		"geomY": "Zeile der oberen Kante des Panels (0 = oben).",
@@ -762,7 +766,10 @@
 		"loading": "Lade…",
 		"none": "In diesem Ordner wurden keine Makros gefunden.",
 		"confirm": "Vor dem Ausführen bestätigen",
-		"confirmTitle": "Dieses Makro ausführen?"
+		"confirmTitle": "Dieses Makro ausführen?",
+		"hideBak": ".bak-Dateien ausblenden",
+		"rowHeight": "Zeilenhöhe",
+		"textSize": "Schriftgröße"
 	},
 	"console": {
 		"placeholder": "Code senden…",

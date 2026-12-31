@@ -8,14 +8,14 @@
     </div>
 
     <div v-if="loading" class="text-medium-emphasis text-caption pa-2">{{ $t("plugins.flexibleLayouts.macros.loading") }}</div>
-    <div v-else-if="!dirs.length && !files.length" class="text-medium-emphasis text-caption pa-2">{{ $t("plugins.flexibleLayouts.macros.none") }}</div>
+    <div v-else-if="!dirs.length && !shownFiles.length" class="text-medium-emphasis text-caption pa-2">{{ $t("plugins.flexibleLayouts.macros.none") }}</div>
     <div v-else class="mc-grid" :style="{ gridTemplateColumns: `repeat(${widget.columns || 2}, 1fr)` }">
       <v-btn v-for="d in dirs" :key="'d:' + d" size="small" variant="tonal" color="secondary"
              class="text-none mc-btn mc-dir" :disabled="disabledNow" prepend-icon="mdi-folder-outline"
-             @click="openDir(d)">{{ d }}</v-btn>
-      <v-btn v-for="f in files" :key="'f:' + f" size="small" variant="tonal" :color="overrideColor || widget.color || 'primary'"
-             class="text-none mc-btn mc-file" :disabled="disabledNow" prepend-icon="mdi-cog-play"
-             @click="press(f)">{{ pretty(f) }}</v-btn>
+             :style="buttonStyle" @click="openDir(d)">{{ d }}</v-btn>
+      <v-btn v-for="f in shownFiles" :key="'f:' + f" size="small" variant="tonal" :color="overrideColor || widget.color || 'primary'"
+             class="text-none mc-btn mc-file" :disabled="disabledNow || isRunning(f)" :prepend-icon="isRunning(f) ? 'mdi-loading mdi-spin' : 'mdi-cog-play'"
+             :style="buttonStyle" @click="press(f)">{{ pretty(f) }}</v-btn>
     </div>
 
     <v-dialog v-model="confirmOpen" max-width="400" :attach="attach">
@@ -31,6 +31,13 @@
     </v-dialog>
   </div>
 </template>
+
+<script lang="ts">
+import { reactive } from "vue";
+
+// Shared, so a macro still shows as running after its tab is left and reopened, and in a second Macros widget.
+const running = reactive(new Set<string>());
+</script>
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
@@ -110,10 +117,21 @@ async function load(): Promise<void> {
 }
 watch([() => machineStore.isConnected, currentDir], load, { immediate: true });
 
+const shownFiles = computed(() => (props.widget.hideBak ? files.value.filter((f) => !/\.bak$/i.test(f)) : files.value));
+const buttonStyle = computed(() => {
+  const { rowHeight, textSize } = props.widget;
+  // A cleared number field leaves an empty string behind, so only a positive number applies
+  return {
+    ...(Number(rowHeight) > 0 ? { minHeight: `${rowHeight}px` } : {}),
+    ...(Number(textSize) > 0 ? { fontSize: `${textSize}px` } : {}),
+  };
+});
+function isRunning(name: string): boolean { return running.has(childPath(name)); }
+
 function pretty(name: string): string { return name.replace(/\.g$/i, ""); }
 
 function press(name: string): void {
-  if (disabledNow.value) return;
+  if (disabledNow.value || isRunning(name)) return;
   const path = childPath(name);
   if (props.widget.confirm) {
     pendingPath.value = path;
@@ -124,13 +142,15 @@ function press(name: string): void {
 }
 function confirmRun(): void {
   confirmOpen.value = false;
-  if (disabledNow.value) return;
+  if (disabledNow.value || running.has(pendingPath.value)) return;
   run(pendingPath.value);
 }
 function run(path: string): void {
   // RRF reads a lone ' inside a quoted string as "lower-case the next letter", so double it
-  void machineStore.sendCode(`M98 P"${path.replace(/'/g, "''")}"`, false, false).catch((e: unknown) =>
-    uiStore.makeNotification(LogLevel.error, "Macro failed", (e as Error)?.message ?? String(e)));
+  running.add(path);
+  void Promise.resolve(machineStore.sendCode(`M98 P"${path.replace(/'/g, "''")}"`, false, false))
+    .catch((e: unknown) => uiStore.makeNotification(LogLevel.error, "Macro failed", (e as Error)?.message ?? String(e)))
+    .finally(() => running.delete(path));
 }
 </script>
 

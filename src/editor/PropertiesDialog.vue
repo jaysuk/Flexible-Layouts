@@ -70,6 +70,10 @@
 								  variant="outlined" hide-details clearable class="mt-2" suffix="ms"
 								  :label="$t('plugins.flexibleLayouts.properties.debounce')"
 								  :hint="$t('plugins.flexibleLayouts.properties.debounceHint')" persistent-hint />
+					<v-select persistent-placeholder v-if="(draft.action ?? 'gcode') === 'gcode' && !draft.confirm" :model-value="draft.repeatPerSec ?? 0"
+							  :items="repeatItems" density="compact" variant="outlined" class="mt-2" :label="$t('plugins.flexibleLayouts.properties.repeat')"
+							  :hint="$t('plugins.flexibleLayouts.properties.repeatHint')" persistent-hint
+							  @update:model-value="draft.repeatPerSec = $event || undefined" />
 					<HotkeyField v-model="draft.hotkey" :taken="takenHotkeys" class="mt-3" />
 					<v-switch v-if="draft.hotkey" v-model="draft.hotkeyBadge" color="primary" hide-details density="compact"
 							  :label="$t('plugins.flexibleLayouts.hotkey.badge')" />
@@ -612,6 +616,10 @@
 									  :label="$t('plugins.flexibleLayouts.toggle.labelPosition')" />
 						</v-col>
 					</v-row>
+					<v-select persistent-placeholder v-if="(draft.action ?? 'gcode') === 'gcode' && !draft.confirm" :model-value="draft.repeatPerSec ?? 0"
+							  :items="repeatItems" density="compact" variant="outlined" class="mt-2" :label="$t('plugins.flexibleLayouts.properties.repeat')"
+							  :hint="$t('plugins.flexibleLayouts.properties.repeatHint')" persistent-hint
+							  @update:model-value="draft.repeatPerSec = $event || undefined" />
 					<HotkeyField v-model="draft.hotkey" :taken="takenHotkeys" class="mt-3" />
 					<v-switch v-if="draft.hotkey" v-model="draft.hotkeyBadge" color="primary" hide-details density="compact"
 							  :label="$t('plugins.flexibleLayouts.hotkey.badge')" />
@@ -794,6 +802,11 @@
 						<v-col cols="6"><ColorSelect v-model="draft.color" density="compact" variant="outlined" hide-details :label="$t('plugins.flexibleLayouts.properties.color')" /></v-col>
 					</v-row>
 					<v-switch v-model="draft.confirm" color="primary" density="compact" hide-details class="mt-1" :label="$t('plugins.flexibleLayouts.macros.confirm')" />
+					<v-switch v-model="draft.hideBak" color="primary" density="compact" hide-details :label="$t('plugins.flexibleLayouts.macros.hideBak')" />
+					<v-row dense class="mt-1">
+						<v-col cols="6"><v-text-field persistent-placeholder v-model.number="draft.rowHeight" type="number" :min="0" density="compact" variant="outlined" hide-details clearable suffix="px" :label="$t('plugins.flexibleLayouts.macros.rowHeight')" /></v-col>
+						<v-col cols="6"><v-text-field persistent-placeholder v-model.number="draft.textSize" type="number" :min="0" density="compact" variant="outlined" hide-details clearable suffix="px" :label="$t('plugins.flexibleLayouts.macros.textSize')" /></v-col>
+					</v-row>
 				</template>
 
 				<!-- Mini console -->
@@ -1631,6 +1644,10 @@ const fit = ref<boolean | undefined>(undefined);
 const autoHeight = ref<boolean | undefined>(undefined);
 const tooltip = ref<string>("");
 const icon = ref<string>("");
+const repeatItems = computed(() => [0, 1, 2, 3].map((n) => ({
+	value: n,
+	title: n ? i18n.global.t("plugins.flexibleLayouts.properties.repeatRate", { n }) : i18n.global.t("plugins.flexibleLayouts.properties.repeatOff"),
+})));
 const lockWhilePrinting = ref<boolean>(false);
 const panelChrome = ref<boolean>(true);
 const geom = ref({ x: 0, y: 0, w: 2, h: 2 });

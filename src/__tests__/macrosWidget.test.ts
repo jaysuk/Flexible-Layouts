@@ -6,7 +6,7 @@ import { createDefaultWidget, type Widget } from "../model/document";
 import MacrosWidget from "../widgets/MacrosWidget.vue";
 
 const listings: Record<string, Array<{ name: string; isDirectory: boolean }>> = {
-	"0:/macros": [{ name: "Filament", isDirectory: true }, { name: "Bob's preheat", isDirectory: false }],
+	"0:/macros": [{ name: "Filament", isDirectory: true }, { name: "Bob's preheat", isDirectory: false }, { name: "old.g.bak", isDirectory: false }],
 	"0:/macros/Filament": [{ name: "Load.g", isDirectory: false }],
 };
 
@@ -48,6 +48,26 @@ describe("MacrosWidget", () => {
 		await flushPromises();
 		expect(w.find(".mc-dir").text()).toBe("Filament");
 		expect(w.find(".mc-up").exists()).toBe(false);
+	});
+
+	it("hides .bak files and sizes the buttons only when asked", async () => {
+		expect((await mount()).findAll(".mc-file")).toHaveLength(2);
+
+		const w = await mount({ hideBak: true, rowHeight: 56, textSize: 18 });
+		expect(w.findAll(".mc-file")).toHaveLength(1);
+		expect(w.find(".mc-file").attributes("style")).toContain("min-height: 56px");
+		expect(w.find(".mc-file").attributes("style")).toContain("font-size: 18px");
+	});
+
+	it("will not start a macro again while it is still running", async () => {
+		const w = await mount();
+		const before = sentCodes().length;
+		void w.find(".mc-file").trigger("click");
+		void w.find(".mc-file").trigger("click");
+		expect(sentCodes()).toHaveLength(before + 1);
+		await flushPromises();
+		await w.find(".mc-file").trigger("click");
+		expect(sentCodes()).toHaveLength(before + 2);
 	});
 
 	it("doubles an apostrophe in the macro name", async () => {

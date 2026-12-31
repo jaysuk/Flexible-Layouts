@@ -3,7 +3,7 @@
 		 pass through to widgets beneath (for nestling / overlapping layouts). -->
 	<div v-if="isShapedMode" class="fill-height cmd-shaped-outer" :style="outerStyle"
 		 v-svg-button="{ label: widget.label || widget.code || $t('plugins.flexibleLayouts.widgets.codeButton'), disabled: frozen || disabled }"
-		 @click="onShapeClick">
+		 :class="{ 'cmd-holdable': repeatRate > 0 }" v-on="hold.handlers" @click="onShapeClick">
 		<svg class="cmd-shape-svg" :viewBox="`0 0 ${SVG_W} ${SVG_H}`" :preserveAspectRatio="preserveAspect"
 			 :style="svgPointerStyle">
 			<!-- Shape fill + stroke -->
@@ -50,7 +50,7 @@
 	<div v-else class="fill-height pa-1 cmd-rect-root">
 		<HotkeyBadge v-if="widget.hotkeyBadge" :combo="widget.hotkey" />
 		<v-btn :color="overrideColor || widget.color || 'primary'" variant="flat" block
-			   class="fill-height text-none flex-cmd-btn"
+			   class="fill-height text-none flex-cmd-btn" :class="{ 'cmd-holdable': repeatRate > 0 }" v-on="hold.handlers"
 			   :disabled="frozen || disabled" :loading="busy" @click="onClick">
 			<div class="d-flex align-center justify-center ga-1" :class="iconLayoutClass">
 				<v-icon v-if="widget.icon" :size="iconSize">{{ widget.icon }}</v-icon>
@@ -85,6 +85,7 @@ import { LogLevel, useUiStore } from "@/stores/ui";
 import type { Widget } from "../model/document";
 import { resolveColor } from "../util/color";
 import { buttonShapeToParams, shapePath, shapePreservesAspect } from "../util/shapes";
+import { useHoldRepeat } from "../composables/useHoldRepeat";
 import { useHotkey } from "../composables/useHotkey";
 import { vSvgButton } from "../util/svgButton";
 import { hapticTap } from "../util/sound";
@@ -242,7 +243,28 @@ async function send() {
 	}
 }
 
-function onClick() {
+// Holding repeats a G-code button. Never with a confirm dialog, and not for links or HTTP calls.
+const repeatRate = computed(() => ((props.widget.action ?? "gcode") === "gcode" && !props.widget.confirm ? props.widget.repeatPerSec ?? 0 : 0));
+const hold = useHoldRepeat({
+	perSecond: () => repeatRate.value,
+	canFire: () => !frozen.value && !props.disabled && machineStore.isConnected,
+	fire: async () => {
+		if (props.widget.haptic) { hapticTap(); }
+		busy.value = true;
+		try {
+			const reply = await machineStore.sendCode(props.widget.code, false, false);
+			return !String(reply ?? "").startsWith("Error:");
+		} catch (e) {
+			uiStore.log(LogLevel.error, i18n.global.t("plugins.flexibleLayouts.widgets.actionError", { error: (e as Error).message }));
+			return false;
+		} finally {
+			busy.value = false;
+		}
+	},
+});
+
+function onClick(e?: Event) {
+	if (hold.swallowClick(e)) { return; }
 	if (debounced()) { return; }
 	if (props.widget.haptic) { hapticTap(); }
 	if (props.widget.confirm) {
@@ -258,9 +280,9 @@ function confirmSend() {
 }
 
 /** Click handler for shaped SVG mode — guard disabled + debounce. */
-function onShapeClick() {
+function onShapeClick(e?: Event) {
 	if (frozen.value || props.disabled) { return; }
-	onClick();
+	onClick(e);
 }
 
 // The keyboard shortcut takes exactly the click path: a disabled/print-locked/access-locked button reports "locked"
@@ -275,6 +297,7 @@ useHotkey(() => props.widget.hotkey, activateFromHotkey);
 
 <style scoped>
 .cmd-rect-root { position: relative; }
+.cmd-holdable { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .flex-cmd-btn {
 	min-height: 100%;
 	white-space: normal;

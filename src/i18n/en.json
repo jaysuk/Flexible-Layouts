@@ -284,6 +284,10 @@
 		"widgetType": "Widget type",
 		"debounce": "Debounce (ignore rapid re-presses)",
 		"debounceHint": "Ignore repeat presses within this many milliseconds. 0 = off.",
+		"repeat": "Repeat while held",
+		"repeatHint": "Starts after half a second. A shorter tap sends once.",
+		"repeatOff": "Off",
+		"repeatRate": "{n} per second",
 		"geometryHelp": "Where this panel sits on the grid and how big it is, in grid cells. X/Y are the top-left corner; W/H are width and height.",
 		"geomX": "Column of the panel's left edge (0 = far left).",
 		"geomY": "Row of the panel's top edge (0 = top).",
@@ -762,7 +766,10 @@
 		"loading": "Loading…",
 		"none": "No macros found in this folder.",
 		"confirm": "Confirm before running",
-		"confirmTitle": "Run this macro?"
+		"confirmTitle": "Run this macro?",
+		"hideBak": "Hide .bak files",
+		"rowHeight": "Row height",
+		"textSize": "Text size"
 	},
 	"console": {
 		"placeholder": "Send code…",
